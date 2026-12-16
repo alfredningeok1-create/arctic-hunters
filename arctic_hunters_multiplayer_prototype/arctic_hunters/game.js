@@ -158,7 +158,7 @@ function makeSeal(x,z,id){
  const spotMat=new THREE.MeshStandardMaterial({color:0x899393,roughness:1});
  for(let i=0;i<22;i++){const a=i*2.399,spot=new THREE.Mesh(new THREE.SphereGeometry(.035+(i%3)*.012,7,5),spotMat);spot.scale.set(1,.45,1);spot.position.set(Math.sin(a)*.48,.22+Math.cos(a*1.7)*.16,Math.cos(a)*.78);g.add(spot);}
  const tail=new THREE.Mesh(new THREE.ConeGeometry(.18,.52,10),skin);tail.rotation.x=Math.PI/2;tail.position.set(0,-.02,1.27);g.add(tail);
- g.position.set(x,-.1,z);g.userData={id,state:"swimming",head,eyes,health:2,maxHealth:2,homeX:x,homeZ:z,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55,fleeBlend:0};scene.add(g);sealMeshes.set(id,g);localSeals.push(g);return g;
+ const lengthFeet=4+Math.random()*5;g.scale.setScalar(lengthFeet/6);g.position.set(x,-.1,z);g.userData={id,state:"swimming",head,eyes,lengthFeet,health:2,maxHealth:2,homeX:x,homeZ:z,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55,fleeBlend:0};scene.add(g);sealMeshes.set(id,g);localSeals.push(g);return g;
 }
 for(let i=0;i<6;i++){let a=i*2.4+.7,r=82+(i%3)*24;makeSeal(Math.cos(a)*r,Math.sin(a)*r,"seal-"+i);}
 const localWalruses=[],walrusMeshes=new Map();
