@@ -391,6 +391,9 @@ function updateSealHealthBar(seal,headshot=false){
  clearTimeout(updateSealHealthBar.timer);updateSealHealthBar.timer=setTimeout(()=>panel.classList.add("hidden"),6500);
 }
 const liveBullets=[];
+const bulletGeometry=new THREE.SphereGeometry(.035,6,5);
+const bulletMaterial=new THREE.MeshBasicMaterial({color:0xffd28a});
+const bulletSegment=new THREE.Vector3(),bulletToTarget=new THREE.Vector3(),bulletClosest=new THREE.Vector3();
 function applyBulletHit(chosen,chosenType,impactPoint){
  redHitSplat(chosen);
  if(chosenType==="seal"){
@@ -408,22 +411,26 @@ function applyBulletHit(chosen,chosenType,impactPoint){
 }
 function updateBulletProjectiles(dt){
  for(let i=liveBullets.length-1;i>=0;i--){
-  const b=liveBullets[i],previous=b.position.clone();
+  const b=liveBullets[i],previous=b.position;
   b.velocity.y-=9.81*dt;b.position.addScaledVector(b.velocity,dt);b.age+=dt;b.mesh.position.copy(b.position);
-  const segment=new THREE.Line3(previous,b.position),mid=previous.clone().add(b.position).multiplyScalar(.5);
+  bulletSegment.subVectors(b.position,previous);
+  const segmentLengthSq=bulletSegment.lengthSq();
   let chosen=null,chosenType="",best=Infinity,impact=null;
   const check=(obj,type,radius)=>{
    if(!obj.visible||obj.userData.state!=="swimming")return;
-   const center=obj.getWorldPosition(new THREE.Vector3()),point=segment.closestPointToPoint(center,new THREE.Vector3()),d=point.distanceTo(center);
-   if(d<radius&&point.distanceTo(previous)<best){best=point.distanceTo(previous);chosen=obj;chosenType=type;impact=point.clone();}
+   obj.getWorldPosition(bulletToTarget);
+   const t=segmentLengthSq>0?THREE.MathUtils.clamp(bulletToTarget.sub(previous).dot(bulletSegment)/segmentLengthSq,0,1):0;
+   bulletClosest.copy(previous).addScaledVector(bulletSegment,t);
+   const dSq=bulletClosest.distanceToSquared(bulletToTarget);
+   if(dSq<radius*radius&&t<best){best=t;chosen=obj;chosenType=type;impact=bulletClosest.clone();}
   };
   for(const seal of localSeals)check(seal,"seal",.82);
   for(const walrus of localWalruses)check(walrus,"walrus",1.05);
-  if(chosen){scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();liveBullets.splice(i,1);applyBulletHit(chosen,chosenType,impact);continue;}
-  if(b.position.y<-.8||b.age>3.2||b.position.distanceTo(b.origin)>250){
-   const splashPoint=b.position.clone();splashPoint.y=-.8;
-   const ray={ray:new THREE.Ray(new THREE.Vector3(b.origin.x,b.origin.y,b.origin.z),b.velocity.clone().normalize())};
-   bulletSplash(ray);scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();liveBullets.splice(i,1);
+  if(chosen){scene.remove(b.mesh);liveBullets.splice(i,1);applyBulletHit(chosen,chosenType,impact);continue;}
+  if(b.position.y<-.8||b.age>3.2||b.position.distanceToSquared(b.origin)>62500){
+   const rayDirection=b.velocity.clone().normalize();
+   bulletSplash({ray:new THREE.Ray(b.origin,rayDirection)});
+   scene.remove(b.mesh);liveBullets.splice(i,1);
   }
  }
 }
@@ -432,7 +439,8 @@ function shootSeal(){
  aimRay.setFromCamera(new THREE.Vector2(0,0),camera);
  soundShot();weapon.position.z=-.49;setTimeout(()=>weapon.position.z=-.58,75);muzzle.intensity=4;setTimeout(()=>muzzle.intensity=0,65);
  const origin=aimRay.ray.origin.clone(),direction=aimRay.ray.direction.clone().normalize();
- const mesh=new THREE.Mesh(new THREE.SphereGeometry(.035,6,5),new THREE.MeshBasicMaterial({color:0xffd28a}));
+ if(liveBullets.length>=5){const oldest=liveBullets.shift();scene.remove(oldest.mesh);}
+ const mesh=new THREE.Mesh(bulletGeometry,bulletMaterial);
  mesh.position.copy(origin);scene.add(mesh);
  liveBullets.push({mesh,position:origin.clone(),origin,velocity:direction.multiplyScalar(115),age:0});
  toast("SHOT FIRED — BULLET DROP ACTIVE");
