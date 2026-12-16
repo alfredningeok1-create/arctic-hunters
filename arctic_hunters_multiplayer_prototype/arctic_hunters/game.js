@@ -280,7 +280,10 @@ function setWeather(showToast=true){
  scene.fog.color.set(w==="STORM"?0x526b78:w==="ARCTIC FOG"?0x9aaeb4:w==="PARTLY CLOUDY"?0x9aafb8:0x9db8c2);
  scene.background.copy(scene.fog.color);
  sun.intensity=w==="STORM"?.48:w==="ARCTIC FOG"?.8:w==="RAIN"?.95:w==="SNOW"?1.45:w==="PARTLY CLOUDY"?1.8:2.4;
- sunVisual.visible=w!=="ARCTIC FOG"&&w!=="STORM";
+ sunVisual.visible=w==="CLEAR"||w==="PARTLY CLOUDY"||w==="SNOW"||w==="RAIN";
+  sunDisc.scale.setScalar(w==="CLEAR"?1.35:1);
+  sunHalo.scale.setScalar(w==="CLEAR"?1.25:1);
+  if(w==="CLEAR"){sunDisc.material.color.set(0xffe7a3);sunHalo.material.opacity=.22;}
  sunDisc.material.color.set(w==="SNOW"?0xf4f2e9:0xfff0c2);
  sunHalo.material.opacity=w==="PARTLY CLOUDY"?.08:.13;
  waterMat.roughness=w==="STORM"?.22:w==="RAIN"?.27:.34;
