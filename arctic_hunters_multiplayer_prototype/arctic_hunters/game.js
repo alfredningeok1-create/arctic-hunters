@@ -162,7 +162,18 @@ function makeSeal(x,z,id){
  const submergedParts=[body,belly,shoulder,...g.children.filter(part=>part.geometry&&part.geometry.type==="SphereGeometry"&&part!==head&&part!==muzzle&&part!==nose&&part!==mouth)];
  const lengthFeet=6;g.scale.setScalar(1);g.position.set(x,-.8,z);submergedParts.forEach(part=>part.visible=false);g.userData={id,state:"swimming",head,body,eyes,submergedParts,lengthFeet,health:2,maxHealth:2,homeX:x,homeZ:z,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55,fleeBlend:0};scene.add(g);sealMeshes.set(id,g);localSeals.push(g);return g;
 }
-// Seal spawns are temporarily disabled while the seal model and animations are being rebuilt.
+// Four seals spawn at randomized positions around the outer edges of the ice fields.
+// Fewer animals and randomized locations make them harder to spot on each new session.
+const sealSpawnPatches=[[-92,-48],[-35,94],[76,-78],[105,62]];
+for(let i=sealSpawnPatches.length-1;i>0;i--){
+ const j=Math.floor(Math.random()*(i+1));
+ [sealSpawnPatches[i],sealSpawnPatches[j]]=[sealSpawnPatches[j],sealSpawnPatches[i]];
+}
+for(let i=0;i<4;i++){
+ const [cx,cz]=sealSpawnPatches[i],angle=Math.random()*Math.PI*2,radius=25+Math.random()*17;
+ const x=cx+Math.cos(angle)*radius,z=cz+Math.sin(angle)*radius*.82;
+ makeSeal(x,z,"seal-"+i);
+}
 const localWalruses=[],walrusMeshes=new Map();
 function makeWalrus(x,z,id){
  const g=new THREE.Group(),skin=new THREE.MeshStandardMaterial({color:0x76513d,roughness:.94}),muzzleMat=new THREE.MeshStandardMaterial({color:0x543c32,roughness:1}),ivory=new THREE.MeshStandardMaterial({color:0xe7ddc8,roughness:.42}),eyeMat=new THREE.MeshStandardMaterial({color:0x111414});
@@ -534,10 +545,10 @@ function updateBulletProjectiles(dt){
     }
    };
    // Slightly forgiving head radius makes the small exposed head reliably hittable.
-   testSealPart(seal.userData.head,.46,"sealHead");
+   testSealPart(seal.userData.head,.58,"sealHead");
    // The torso can only be hit when it is actually visible during a dive.
    if(seal.userData.submergedParts?.some(part=>part.visible)){
-    testSealPart(seal.userData.body,.78,"sealBody");
+    testSealPart(seal.userData.body,.92,"sealBody");
    }
   }
   for(const walrus of localWalruses)check(walrus,"walrus",1.05);
