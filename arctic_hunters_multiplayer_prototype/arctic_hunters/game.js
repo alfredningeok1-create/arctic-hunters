@@ -83,6 +83,45 @@ for(let t=0;t<4;t++){
  const groove=new THREE.Mesh(new THREE.PlaneGeometry(286,.32),trackMat);
  groove.rotation.x=-Math.PI/2;groove.position.set(0,.155,4+t*2.1);beachGroup.add(groove);
 }
+// More lived-in Arctic settlement details: varied cabin roofs, porches, chimneys and utility lines.
+const chimneyMat=new THREE.MeshStandardMaterial({color:0x514d47,roughness:.95});
+const woodMat=new THREE.MeshStandardMaterial({color:0x6c5744,roughness:.98});
+const windowGlowMat=new THREE.MeshStandardMaterial({color:0xf2d69a,emissive:0x6c4a20,emissiveIntensity:.24,roughness:.6});
+for(let i=0;i<7;i++){
+ const x=-145+i*16+(i%2?2:-2),z=-65-(i%3)*3,w=9+(i%3)*1.8,d=7+(i%2)*2;
+ const porch=new THREE.Mesh(new THREE.BoxGeometry(w*.82,.24,2.1),woodMat);porch.position.set(x,.45,z+d/2+1);beachGroup.add(porch);
+ for(let p=-1;p<=1;p++){const post=new THREE.Mesh(new THREE.BoxGeometry(.16,1.6,.16),woodMat);post.position.set(x+p*w*.32,1.2,z+d/2+1.8);beachGroup.add(post);}
+ const chimney=new THREE.Mesh(new THREE.BoxGeometry(1.1,2.2,1.1),chimneyMat);chimney.position.set(x+w*.28,9.1,z-1);beachGroup.add(chimney);
+ for(let side of [-1,1]){const lit=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.12),windowGlowMat);lit.position.set(x+side*w*.27,3.5,z+d/2+.23);beachGroup.add(lit);}
+}
+// Main village boat landing: a single long pier with fenders and mooring posts.
+const dockWood=new THREE.MeshStandardMaterial({color:0x665344,roughness:.98});
+const dockMetal=new THREE.MeshStandardMaterial({color:0x3d4545,metalness:.45,roughness:.7});
+const mainDock=new THREE.Group();
+const mainDeck=new THREE.Mesh(new THREE.BoxGeometry(5,.5,31),dockWood);mainDeck.position.y=.12;mainDock.add(mainDeck);
+for(let z=-13;z<=13;z+=5){for(let x of [-2,2]){const pile=new THREE.Mesh(new THREE.CylinderGeometry(.24,.3,2.2,8),dockWood);pile.position.set(x,-.65,z);mainDock.add(pile);}}
+for(let z of [-14,14])for(let x of [-2,2]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.24,.28,1.8,8),dockMetal);post.position.set(x,.95,z);mainDock.add(post);}
+mainDock.position.set(112,-.15,7);beachGroup.add(mainDock);
+// A sheltered lagoon and a navigable inlet connecting it to the open water.
+const lagoonWaterMat=new THREE.MeshStandardMaterial({color:0x285867,roughness:.2,metalness:.18,transparent:true,opacity:.96});
+const lagoon=new THREE.Mesh(new THREE.CircleGeometry(19,64),lagoonWaterMat);lagoon.rotation.x=-Math.PI/2;lagoon.scale.set(1.35,1,1);lagoon.position.set(58,-.67,-47);beachGroup.add(lagoon);
+const inlet=new THREE.Mesh(new THREE.PlaneGeometry(13,39),lagoonWaterMat);inlet.rotation.x=-Math.PI/2;inlet.position.set(82,-.665,-17);beachGroup.add(inlet);
+const bankMat=new THREE.MeshStandardMaterial({color:0x55534a,roughness:1});
+for(let i=0;i<88;i++){
+ const a=i/88*Math.PI*2,r=25+Math.random()*2;
+ const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.7+Math.random()*.9,0),i%3===0?iceBaseMat:bankMat);
+ stone.scale.set(1.5,.55,1);stone.position.set(58+Math.cos(a)*r,.12,-47+Math.sin(a)*r*.78);stone.rotation.y=Math.random()*Math.PI;beachGroup.add(stone);
+}
+for(let i=0;i<24;i++){
+ const z=-34+i*1.5;
+ for(let side of [-1,1]){const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.65,0),bankMat);stone.scale.set(1.4,.5,1);stone.position.set(82+side*7,.12,z);beachGroup.add(stone);}
+}
+// Second, smaller wooden dock inside the sheltered lagoon.
+const lagoonDock=new THREE.Group();
+const lagoonDeck=new THREE.Mesh(new THREE.BoxGeometry(4,.42,13),dockWood);lagoonDeck.position.y=.04;lagoonDock.add(lagoonDeck);
+for(let z=-5;z<=5;z+=5)for(let x of [-1.6,1.6]){const pile=new THREE.Mesh(new THREE.CylinderGeometry(.2,.24,1.7,8),dockWood);pile.position.set(x,-.7,z);lagoonDock.add(pile);}
+for(let z of [-6,6]){const cleat=new THREE.Mesh(new THREE.BoxGeometry(.55,.25,.25),dockMetal);cleat.position.set(0,.38,z);lagoonDock.add(cleat);}
+lagoonDock.position.set(58,-.12,-47);lagoonDock.rotation.y=Math.PI/2;beachGroup.add(lagoonDock);
 for(let i=0;i<1500;i++){
  const r=.07+Math.random()*.2,pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0),i%5===0?iceBaseMat:pebbleMat);
  pebble.scale.set(1.35,.42,.82);pebble.position.set((Math.random()-.5)*298,.19+Math.random()*.035,-25+Math.random()*39);
