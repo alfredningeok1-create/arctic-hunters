@@ -75,7 +75,77 @@ function makeCabinBowheadBoat(){
  const motor=new THREE.Mesh(new THREE.BoxGeometry(.5,.95,.58),new THREE.MeshStandardMaterial({color:0x1c2930,metalness:.55}));motor.position.set(0,.2,3.4);g.add(motor);
  return g;
 }
-function makeBoat(kind="lund",color=null){if(kind==="bowhead-skiff")return makeOpenBowheadSkiff();if(kind==="bowhead-cabin")return makeCabinBowheadBoat();const g=new THREE.Group(),isR=kind==="river-boat",isN=kind==="north-river",w=isR?2.9:isN?2.8:2.45,l=isR?5.8:isN?6.2:5.5,paint=color??(isR?0x9babb0:isN?0x8caaa9:0xc5c7b5),mat=new THREE.MeshStandardMaterial({color:paint,metalness:.45,roughness:.42}),dark=new THREE.MeshStandardMaterial({color:0x34464a,metalness:.4,roughness:.6});const hull=new THREE.Mesh(new THREE.BoxGeometry(w,.62,l),mat);hull.position.y=.1;hull.castShadow=true;g.add(hull);const bow=new THREE.Mesh(new THREE.ConeGeometry(w*.52,1.8,4),mat);bow.rotation.x=Math.PI/2;bow.position.set(0,.1,-l*.57);bow.scale.set(1,.65,1);g.add(bow);const rim=new THREE.Mesh(new THREE.BoxGeometry(w-.22,.28,l-.55),dark);rim.position.y=.43;g.add(rim);for(const z of [-.9,.85]){let seat=new THREE.Mesh(new THREE.BoxGeometry(w*.62,.3,.55),new THREE.MeshStandardMaterial({color:0x263a40}));seat.position.set(0,.67,z);g.add(seat);}let console=new THREE.Mesh(new THREE.BoxGeometry(.82,.58,.42),new THREE.MeshStandardMaterial({color:0x40575c}));console.position.set(0,.82,-.3);g.add(console);if(isN){let cab=new THREE.Mesh(new THREE.BoxGeometry(1.65,1.05,1.45),new THREE.MeshStandardMaterial({color:0x526b70}));cab.position.set(0,1.25,-1.35);g.add(cab);let glass=new THREE.Mesh(new THREE.BoxGeometry(1.5,.48,.04),new THREE.MeshStandardMaterial({color:0x9cc7d0,metalness:.35,roughness:.15,transparent:true,opacity:.7}));glass.position.set(0,1.55,-2.1);g.add(glass);}if(isR){let motor=new THREE.Mesh(new THREE.BoxGeometry(.38,.9,.42),new THREE.MeshStandardMaterial({color:0x303c40,metalness:.45}));motor.position.set(0,.25,l*.53);g.add(motor);}else{const cowling=new THREE.Mesh(new THREE.BoxGeometry(.5,.82,.48),new THREE.MeshStandardMaterial({color:0x111c22,metalness:.72,roughness:.26}));cowling.position.set(0,.22,l*.53);g.add(cowling);const motorCap=new THREE.Mesh(new THREE.BoxGeometry(.52,.16,.5),new THREE.MeshStandardMaterial({color:kind==="lund"?0x161f26:0x263c4b,metalness:.6,roughness:.3}));motorCap.position.set(0,.7,l*.53);g.add(motorCap);const prop=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.18,10),dark);prop.position.set(0,-.25,l*.53);g.add(prop);}return g;}
+function makeBoat(kind="lund",color=null){
+ if(kind==="bowhead-skiff")return makeOpenBowheadSkiff();
+ if(kind==="bowhead-cabin")return makeCabinBowheadBoat();
+ const g=new THREE.Group();
+ const hullMat=new THREE.MeshStandardMaterial({color:color??0xc5c7b5,metalness:.48,roughness:.48});
+ const innerMat=new THREE.MeshStandardMaterial({color:0x77868a,metalness:.24,roughness:.72});
+ const floorMat=new THREE.MeshStandardMaterial({color:0x77766d,metalness:.38,roughness:.78});
+ const trimMat=new THREE.MeshStandardMaterial({color:0x9da8a5,metalness:.72,roughness:.34});
+ const darkMat=new THREE.MeshStandardMaterial({color:0x202b2e,metalness:.18,roughness:.88});
+ const seatMat=new THREE.MeshStandardMaterial({color:0x30383a,roughness:.94});
+ const woodMat=new THREE.MeshStandardMaterial({color:0x62584a,roughness:.95});
+ const hull=new THREE.Mesh(new THREE.BoxGeometry(2.48,.62,5.55),hullMat);
+ hull.position.y=.08;hull.castShadow=true;hull.receiveShadow=true;g.add(hull);
+ const bow=new THREE.Mesh(new THREE.ConeGeometry(1.23,1.75,4),hullMat);
+ bow.rotation.x=Math.PI/2;bow.position.set(0,.08,-2.88);bow.scale.set(1,.64,1);bow.castShadow=true;g.add(bow);
+ // Open passenger deck: ribbed, worn aluminum floor and raised inner gunwales.
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(2.12,.12,4.9),floorMat);
+ floor.position.set(0,.43,-.02);floor.receiveShadow=true;g.add(floor);
+ for(let i=0;i<13;i++){const rib=new THREE.Mesh(new THREE.BoxGeometry(.018,.025,4.55),trimMat);rib.position.set(-.98+i*.163,.505,.02);g.add(rib);}
+ for(const side of [-1,1]){
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(.09,.7,5.15),innerMat);
+  panel.position.set(side*1.08,.78,.02);panel.rotation.z=side*.055;panel.receiveShadow=true;g.add(panel);
+  const upper=new THREE.Mesh(new THREE.BoxGeometry(.16,.09,5.38),trimMat);
+  upper.position.set(side*1.13,1.14,.02);g.add(upper);
+  const innerLip=new THREE.Mesh(new THREE.BoxGeometry(.055,.045,4.95),hullMat);
+  innerLip.position.set(side*.99,.52,.02);g.add(innerLip);
+ }
+ // Broad raised bow locker / splash box, leaving room ahead for the shooter.
+ const locker=new THREE.Mesh(new THREE.BoxGeometry(1.92,.68,.66),woodMat);
+ locker.position.set(0,.83,-1.92);locker.castShadow=true;locker.receiveShadow=true;g.add(locker);
+ const lockerFace=new THREE.Mesh(new THREE.BoxGeometry(1.58,.35,.025),darkMat);
+ lockerFace.position.set(0,.79,-1.575);g.add(lockerFace);
+ const lockerRim=new THREE.Mesh(new THREE.BoxGeometry(1.98,.075,.72),trimMat);
+ lockerRim.position.set(0,1.205,-1.92);g.add(lockerRim);
+ const lockerLid=new THREE.Mesh(new THREE.BoxGeometry(1.9,.09,.72),woodMat);
+ lockerLid.position.set(0,1.255,-1.92);lockerLid.rotation.x=-.035;g.add(lockerLid);
+ for(const x of [-.62,.62]){const hinge=new THREE.Mesh(new THREE.BoxGeometry(.13,.045,.055),darkMat);hinge.position.set(x,1.31,-2.12);g.add(hinge);}
+ const latch=new THREE.Mesh(new THREE.BoxGeometry(.12,.07,.035),trimMat);latch.position.set(0,1.31,-1.55);g.add(latch);
+ // Rear driver position with padded seat and backrest, behind the passenger area.
+ const driverBase=new THREE.Mesh(new THREE.BoxGeometry(.88,.16,.62),seatMat);
+ driverBase.position.set(-.12,.73,1.45);g.add(driverBase);
+ const driverBack=new THREE.Mesh(new THREE.BoxGeometry(.88,.58,.16),seatMat);
+ driverBack.position.set(-.12,1.02,1.72);g.add(driverBack);
+ const driverPedestal=new THREE.Mesh(new THREE.BoxGeometry(.18,.26,.2),darkMat);
+ driverPedestal.position.set(-.12,.58,1.48);g.add(driverPedestal);
+ // Low passenger cross-bench on the opposite side of the aft cockpit.
+ const aftBench=new THREE.Mesh(new THREE.BoxGeometry(.86,.15,.48),innerMat);
+ aftBench.position.set(.55,.64,2.12);g.add(aftBench);
+ const benchEdge=new THREE.Mesh(new THREE.BoxGeometry(.88,.045,.5),trimMat);
+ benchEdge.position.set(.55,.73,2.12);g.add(benchEdge);
+ for(const side of [-1,1]){
+  const cleat=new THREE.Mesh(new THREE.BoxGeometry(.2,.055,.08),darkMat);cleat.position.set(side*.9,.57,2.35);g.add(cleat);
+  const grab=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.48,8),trimMat);grab.position.set(side*1.04,.87,-2.45);grab.rotation.z=Math.PI/2;g.add(grab);
+ }
+ // Stern transom and a detailed outboard with a tiller arm extending to the driver's hand.
+ const transom=new THREE.Mesh(new THREE.BoxGeometry(2.35,.42,.15),hullMat);transom.position.set(0,.18,2.78);g.add(transom);
+ const motorMount=new THREE.Mesh(new THREE.BoxGeometry(.64,.22,.32),darkMat);motorMount.position.set(0,.49,2.91);g.add(motorMount);
+ const motorLeg=new THREE.Mesh(new THREE.BoxGeometry(.16,.72,.18),trimMat);motorLeg.position.set(0,.02,3.04);g.add(motorLeg);
+ const motor=new THREE.Mesh(new THREE.BoxGeometry(.55,.78,.5),darkMat);motor.position.set(0,.55,3.13);g.add(motor);
+ const motorCowling=new THREE.Mesh(new THREE.BoxGeometry(.62,.34,.56),new THREE.MeshStandardMaterial({color:0x18252c,metalness:.52,roughness:.34}));motorCowling.position.set(0,1.08,3.1);g.add(motorCowling);
+ const motorStripe=new THREE.Mesh(new THREE.BoxGeometry(.63,.045,.57),trimMat);motorStripe.position.set(0,1.02,3.1);g.add(motorStripe);
+ const tillerPivot=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.18,12),darkMat);tillerPivot.position.set(.22,1.12,2.98);tillerPivot.rotation.z=Math.PI/2;g.add(tillerPivot);
+ const tiller=new THREE.Mesh(new THREE.BoxGeometry(.82,.075,.12),darkMat);
+ tiller.position.set(-.25,1.19,2.65);tiller.rotation.y=-.18;g.add(tiller);
+ const tillerGrip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.24,10),seatMat);
+ tillerGrip.position.set(-.65,1.2,2.57);tillerGrip.rotation.z=Math.PI/2;g.add(tillerGrip);
+ const tillerControl=new THREE.Mesh(new THREE.BoxGeometry(.16,.1,.12),trimMat);
+ tillerControl.position.set(-.62,1.26,2.57);g.add(tillerControl);
+ const prop=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.18,10),darkMat);prop.position.set(0,-.43,3.13);g.add(prop);
+ return g;
+}
 let selectedBoat="lund",boat=makeBoat(selectedBoat);scene.add(boat);boat.position.set(0,-.3,0);
 const wakeGroup=new THREE.Group();scene.add(wakeGroup);const wakeMeshes=[];
 for(let i=0;i<3;i++){const foam=new THREE.Mesh(new THREE.CircleGeometry(1,28),new THREE.MeshBasicMaterial({color:0xd9e8e8,transparent:true,opacity:.0,depthWrite:false}));foam.rotation.x=-Math.PI/2;foam.scale.set(.36+i*.22,1.3+i*.75,1);foam.position.set((i-1)*.42,-.69,-3.05-i*.72);wakeGroup.add(foam);wakeMeshes.push(foam);}
