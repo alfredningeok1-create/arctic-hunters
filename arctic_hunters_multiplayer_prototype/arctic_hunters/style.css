@@ -12,3 +12,12 @@ header{position:fixed;z-index:4;top:22px;left:28px;right:28px;display:flex;justi
 #conditions{min-width:118px}
 
 #weaponStatus{position:fixed;right:28px;top:88px;padding:9px 12px;background:#082630bb;border:1px solid #9de0d566;font:10px 'DM Mono';letter-spacing:1px;color:#c9e4df}#weaponStatus b{color:#a6e2d8}@media(max-width:650px){#weaponStatus{right:14px;top:125px;font-size:9px}}
+
+/* Cleaner, more immersive simulator HUD and responsive vessel picker */
+#vignette{background:linear-gradient(180deg,rgba(3,15,23,.28),transparent 18%,transparent 72%,rgba(3,15,23,.42))}
+.panel{backdrop-filter:blur(10px);background:linear-gradient(135deg,rgba(5,24,33,.94),rgba(14,48,58,.9))}
+.boat-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+.panel .boat-option{min-height:66px}
+.stats{padding:12px 15px;background:rgba(5,24,33,.48);border:1px solid rgba(199,226,223,.18);backdrop-filter:blur(6px)}
+.objective{padding:12px 15px;background:rgba(5,24,33,.42);border:1px solid rgba(199,226,223,.16)}
+@media(max-width:650px){.boat-options{grid-template-columns:1fr 1fr}.stats{padding:9px;gap:10px}.objective{margin-top:8px}}
