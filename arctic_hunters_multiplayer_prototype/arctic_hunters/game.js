@@ -162,7 +162,7 @@ function makeSeal(x,z,id){
  const submergedParts=[body,belly,shoulder,...g.children.filter(part=>part.geometry&&part.geometry.type==="SphereGeometry"&&part!==head&&part!==muzzle&&part!==nose&&part!==mouth)];
  const lengthFeet=6;g.scale.setScalar(1);g.position.set(x,-.8,z);submergedParts.forEach(part=>part.visible=false);g.userData={id,state:"swimming",head,body,eyes,submergedParts,lengthFeet,health:2,maxHealth:2,homeX:x,homeZ:z,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55,fleeBlend:0};scene.add(g);sealMeshes.set(id,g);localSeals.push(g);return g;
 }
-for(let i=0;i<6;i++){let a=i*2.4+.7,r=82+(i%3)*24;makeSeal(Math.cos(a)*r,Math.sin(a)*r,"seal-"+i);}
+// Seal spawns are temporarily disabled while the seal model and animations are being rebuilt.
 const localWalruses=[],walrusMeshes=new Map();
 function makeWalrus(x,z,id){
  const g=new THREE.Group(),skin=new THREE.MeshStandardMaterial({color:0x76513d,roughness:.94}),muzzleMat=new THREE.MeshStandardMaterial({color:0x543c32,roughness:1}),ivory=new THREE.MeshStandardMaterial({color:0xe7ddc8,roughness:.42}),eyeMat=new THREE.MeshStandardMaterial({color:0x111414});
