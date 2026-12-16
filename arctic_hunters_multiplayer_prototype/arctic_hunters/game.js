@@ -641,8 +641,8 @@ function animate(t){
    const woundedFlee=!!u.woundedEscape,stamina=u.stamina??100,staminaFactor=.48+(stamina/100)*.52,swim=u.speed*(1+u.fleeBlend*1.15)*(woundedFlee?1.22:1)*staminaFactor;
    s.rotation.y=heading;s.rotation.z=Math.sin(t*.0011+u.phase)*.035;s.rotation.x=Math.cos(t*.0013+u.phase)*.018;
    const surfaceY=-(u.lengthFeet||6)/6*.28;
-   if(!u.diveMode&&near&&dist<19&&t>(u.nextDiveAt||0)){
-    u.diveMode="submerge";u.diveStart=t;u.diveDuration=2700+Math.random()*1700;u.diveFromY=s.position.y;u.nextDiveAt=t+9000+Math.random()*5000;
+   if(!u.diveMode&&t>(u.nextDiveAt||0)){
+    u.diveMode="submerge";u.diveStart=t;u.diveDuration=4500+Math.random()*6500;u.diveFromY=s.position.y;
    }
    if(u.diveMode==="submerge"){
     const p=Math.min(1,(t-u.diveStart)/650);s.position.y=THREE.MathUtils.lerp(u.diveFromY??surfaceY,-1.15,p);s.visible=true;
@@ -662,7 +662,7 @@ function animate(t){
    }else if(u.diveMode==="surface"){
     const p=Math.min(1,(t-u.surfaceStart)/650);s.position.y=THREE.MathUtils.lerp(-1.15,surfaceY,p);
     s.position.x+=Math.sin(heading)*swim*.9*dt;s.position.z+=Math.cos(heading)*swim*.9*dt;
-    if(p>=1){u.diveMode="";s.position.y=surfaceY;}
+    if(p>=1){u.diveMode="";s.position.y=surfaceY;u.nextDiveAt=t+6000+Math.random()*14000;}
    }else{
     s.position.x+=Math.sin(heading)*swim*dt;s.position.z+=Math.cos(heading)*swim*dt;
     s.position.y=surfaceY+oceanWave(s.position.x,s.position.z,t)*.12+Math.sin(t*.0016+u.phase)*.055;
