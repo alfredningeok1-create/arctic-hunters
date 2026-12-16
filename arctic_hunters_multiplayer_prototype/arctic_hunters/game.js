@@ -534,12 +534,13 @@ function animate(t){
    camera.position.copy(seatEye);camera.rotation.order="YXZ";camera.rotation.set(pitch,boatHeading+lookYaw,boat.rotation.z*.65);
    camera.fov=aiming?24:68;camera.updateProjectionMatrix();weapon.visible=selectedWeapon==="rifle"&&!aiming;boat.visible=!aiming;
   }else if(onFoot){
-   const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0),speed=4.1;
-   const dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed*dt,dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*speed*dt,nx=playerPosition.x+dx,nz=playerPosition.z+dz;
+   const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0),speed=4.1,walkHeading=boatHeading+lookYaw;
+   // Walk relative to the direction the player is actually looking, including mouse look.
+   const dx=(-Math.sin(walkHeading)*forward+Math.cos(walkHeading)*side)*speed*dt,dz=(-Math.cos(walkHeading)*forward-Math.sin(walkHeading)*side)*speed*dt,nx=playerPosition.x+dx,nz=playerPosition.z+dz;
    function playerOnIce(x,z){for(const ice of iceFields){const ox=x-ice.x,oz=z-ice.z,co=Math.cos(ice.rotation||0),si=Math.sin(ice.rotation||0),ix=ox*co+oz*si,iz=-ox*si+oz*co,rx=ice.sx*.91,rz=ice.sz*.91;if((ix*ix)/(rx*rx)+(iz*iz)/(rz*rz)<1)return true;}return false;}
    if(playerOnIce(nx,nz)){playerPosition.x=nx;playerPosition.z=nz;}
    camera.position.set(playerPosition.x,1.72+oceanWave(playerPosition.x,playerPosition.z,t)*.025,playerPosition.z);
-   camera.rotation.order="YXZ";camera.rotation.set(pitch,boatHeading+lookYaw,0);camera.fov=68;camera.updateProjectionMatrix();weapon.visible=selectedWeapon==="rifle";boat.visible=true;
+   camera.rotation.order="YXZ";camera.rotation.set(pitch,walkHeading,0);camera.fov=68;camera.updateProjectionMatrix();weapon.visible=selectedWeapon==="rifle";boat.visible=true;
   }else{
   const throttle=gunnerSeat?0:(keys.KeyW?1:0)-(keys.KeyS?1:0),rudder=gunnerSeat?0:(keys.KeyD?1:0)-(keys.KeyA?1:0);
   // Outboard handling: throttle builds momentum, neutral coasts, and reverse has less thrust.
