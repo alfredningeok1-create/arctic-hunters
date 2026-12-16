@@ -7,7 +7,7 @@ function oceanWave(x,z,t){return Math.sin(x*.045+t*.00062)*.34+Math.cos(z*.061-t
 
 const iceBaseMat=new THREE.MeshStandardMaterial({color:0x9ebfc7,roughness:.82,metalness:.04}),iceTopMat=new THREE.MeshStandardMaterial({color:0xe7f1ef,roughness:.96}),iceBlueMat=new THREE.MeshStandardMaterial({color:0x6d9eae,roughness:.72});
 function makeIce(x,z,sx,sz,r=0){const g=new THREE.Group(),base=new THREE.Mesh(new THREE.CylinderGeometry(1,1.12,.85,9,1),iceBaseMat),top=new THREE.Mesh(new THREE.CylinderGeometry(.94,1,.22,9,1),iceTopMat);base.scale.set(sx,.72,sz);base.position.y=-.2;base.rotation.y=r;base.castShadow=true;base.receiveShadow=true;top.scale.set(sx*.94,.8,sz*.94);top.position.y=.27;top.rotation.y=r+.08;top.castShadow=true;g.add(base,top);for(let k=0;k<3;k++){const chunk=new THREE.Mesh(new THREE.DodecahedronGeometry(.55+(k%2)*.25,0),k===1?iceBlueMat:iceTopMat);chunk.scale.set(.8+Math.random()*.8,.28+Math.random()*.35,.7+Math.random()*.8);chunk.position.set((Math.random()-.5)*sx*1.2,.28+Math.random()*.1,(Math.random()-.5)*sz*1.2);chunk.rotation.set(Math.random()*.25,Math.random()*Math.PI,Math.random()*.2);chunk.castShadow=true;g.add(chunk);}g.position.set(x,0,z);g.userData={phase:Math.random()*6.28,baseY:0,homeX:x,homeZ:z};scene.add(g);return g;}
-const iceFields=[];for(let i=0;i<148;i++){let a=i*2.399,r=i<34?20+(i%8)*5:46+(i%13)*12,x=Math.cos(a)*r,z=Math.sin(a)*r,sx=2.8+(i%5)*2.05,sz=2.5+(i%4)*1.85,group=makeIce(x,z,sx,sz,a);iceFields.push({x,z,sx,sz,radius:Math.max(sx,sz)+2,group,phase:group.userData.phase});}
+const iceFields=[];for(let i=0;i<148;i++){let a=i*2.399,r=i<34?20+(i%8)*5:46+(i%13)*12,x=Math.cos(a)*r,z=Math.sin(a)*r,sx=2.8+(i%5)*2.05,sz=2.5+(i%4)*1.85,group=makeIce(x,z,sx,sz,a);iceFields.push({x,z,sx,sz,angle:a,radius:Math.max(sx,sz),group,phase:group.userData.phase});}
 function makeOpenBowheadSkiff(){
  const g=new THREE.Group(),al=new THREE.MeshStandardMaterial({color:0xbecbce,metalness:.72,roughness:.34}),inside=new THREE.MeshStandardMaterial({color:0x87999c,metalness:.32,roughness:.55}),orange=new THREE.MeshStandardMaterial({color:0xb96b31,roughness:.58}),dark=new THREE.MeshStandardMaterial({color:0x273940,metalness:.55,roughness:.4});
  const hull=new THREE.Mesh(new THREE.BoxGeometry(2.25,.52,5.7),al);hull.position.y=.08;g.add(hull);
@@ -159,32 +159,46 @@ function animate(t){
   const speedFactor=Math.min(1,Math.abs(velocity)/2.4);
   yaw+=rudder*dt*(.18+speedFactor*.72);
   const moveX=-Math.sin(yaw)*velocity*dt,moveZ=-Math.cos(yaw)*velocity*dt;
-  // Treat each floe as a solid obstacle and the boat as an oriented hull footprint.
-  // Inflate the ice ellipse by the skiff's half-width and half-length so the bow cannot clip through.
+  // Check the actual floe footprint against sampled points around the boat hull.
+  // The old oversized safety ellipse closed the visible water lanes and stopped boats too early.
   function boatHitsIce(x,z){
-   const point=new THREE.Vector3(x,0,z);
+   const halfWidth=selectedBoat==="bowhead-cabin"?1.28:selectedBoat==="bowhead-skiff"?1.12:1.02;
+   const halfLength=selectedBoat==="bowhead-cabin"?3.05:selectedBoat==="bowhead-skiff"?2.72:2.55;
+   const samples=[[0,0],[-halfWidth,-halfLength],[halfWidth,-halfLength],[-halfWidth,halfLength],[halfWidth,halfLength],[0,-halfLength],[0,halfLength],[-halfWidth,0],[halfWidth,0]];
+   const cs=Math.cos(yaw),sn=Math.sin(yaw);
    for(const ice of iceFields){
     if(!ice.group)continue;
-    const local=ice.group.worldToLocal(point.clone());
-    const rx=ice.sx+1.35,rz=ice.sz+3.25;
-    if((local.x*local.x)/(rx*rx)+(local.z*local.z)/(rz*rz)<1)return true;
+    const rx=ice.sx*.91,rz=ice.sz*.91,cr=Math.cos(ice.angle),sr=Math.sin(ice.angle);
+    for(const [lx,lz] of samples){
+     const wx=x+lx*cs+lz*sn,wz=z-lx*sn+lz*cs,dx=wx-ice.x,dz=wz-ice.z;
+     const ix=dx*cr-dz*sr,iz=dx*sr+dz*cr;
+     // A small margin keeps the hull off the ice edge without blocking the channel itself.
+     if((ix*ix)/(rx*rx)+(iz*iz)/(rz*rz)<.91)return true;
+    }
    }
    return false;
   }
   const nextX=boat.position.x+moveX,nextZ=boat.position.z+moveZ;
   let blocked=false;
-  if(!boatHitsIce(nextX,nextZ)){boat.position.x=nextX;boat.position.z=nextZ;}
-  else{
+  // Substeps prevent the bow from tunnelling through a floe at higher speed.
+  const travel=Math.hypot(moveX,moveZ),steps=Math.max(1,Math.ceil(travel/.22));
+  let acceptedX=boat.position.x,acceptedZ=boat.position.z;
+  for(let step=1;step<=steps;step++){
+   const testX=boat.position.x+moveX*step/steps,testZ=boat.position.z+moveZ*step/steps;
+   if(!boatHitsIce(testX,testZ)){acceptedX=testX;acceptedZ=testZ;continue;}
    blocked=true;
-   // Slide along a floe edge if one axis is clear; otherwise hold position.
-   const canX=!boatHitsIce(nextX,boat.position.z),canZ=!boatHitsIce(boat.position.x,nextZ);
-   if(canX&&Math.abs(moveX)>Math.abs(moveZ)){boat.position.x=nextX;velocity*=.45;}
-   else if(canZ){boat.position.z=nextZ;velocity*=.45;}
-   else if(canX){boat.position.x=nextX;velocity*=.45;}
-   else velocity=0;
-   if(!animate.iceBumpAt||t-animate.iceBumpAt>900){toast("ICE AHEAD — BOAT STOPPED");animate.iceBumpAt=t;}
+   // Try each axis independently to glide around the floe rather than getting stuck.
+   const slideX=!boatHitsIce(testX,acceptedZ),slideZ=!boatHitsIce(acceptedX,testZ);
+   if(slideX&&Math.abs(moveX)>Math.abs(moveZ))acceptedX=testX;
+   else if(slideZ)acceptedZ=testZ;
+   else if(slideX)acceptedX=testX;
+   break;
   }
-  if(blocked)velocity*=.72;
+  boat.position.x=acceptedX;boat.position.z=acceptedZ;
+  if(blocked){
+   velocity*=.55;
+   if(!animate.iceBumpAt||t-animate.iceBumpAt>900){toast("ICE EDGE — STEER THROUGH THE OPEN CHANNEL");animate.iceBumpAt=t;}
+  }
   const wave=oceanWave(boat.position.x,boat.position.z,t),waveAhead=oceanWave(boat.position.x-Math.sin(yaw)*2.4,boat.position.z-Math.cos(yaw)*2.4,t),waveSide=oceanWave(boat.position.x+Math.cos(yaw)*1.2,boat.position.z-Math.sin(yaw)*1.2,t);
   const targetY=-.3+wave*.22;
   boat.position.y+=(targetY-boat.position.y)*Math.min(1,dt*2.8);
