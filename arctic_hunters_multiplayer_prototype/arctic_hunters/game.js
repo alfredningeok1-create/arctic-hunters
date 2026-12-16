@@ -5,11 +5,56 @@ scene.add(new THREE.HemisphereLight(0xd9f4ff,0x425f68,2));const sun=new THREE.Di
 const waterGeo=new THREE.PlaneGeometry(700,700,100,100),waterMat=new THREE.MeshStandardMaterial({color:0x285867,roughness:.34,metalness:.18,flatShading:true}),water=new THREE.Mesh(waterGeo,waterMat);water.rotation.x=-Math.PI/2;water.position.y=-.8;scene.add(water);const wp=waterGeo.attributes.position;for(let i=0;i<wp.count;i++){let x=wp.getX(i),y=wp.getY(i);wp.setZ(i,Math.sin(x*.12)*.24+Math.cos(y*.16)*.18);}waterGeo.computeVertexNormals();
 function makeIce(x,z,sx,sz,r=0){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.CylinderGeometry(1,1.15,.7,7),new THREE.MeshStandardMaterial({color:0xd7e5e4,roughness:.9})),c=new THREE.Mesh(new THREE.CylinderGeometry(.88,1,.22,7),new THREE.MeshStandardMaterial({color:0xf2f6ef,roughness:1}));b.scale.set(sx,.7,sz);b.position.y=-.15;b.rotation.y=r;b.castShadow=true;c.scale.set(sx,.7,sz);c.position.y=.27;c.rotation.y=r;g.add(b,c);g.position.set(x,0,z);scene.add(g);}
 for(let i=0;i<100;i++){let a=i*2.399,r=35+(i%9)*12;makeIce(Math.cos(a)*r,Math.sin(a)*r,2+(i%4)*1.7,2+(i%3)*1.5,a);}
-function makeBoat(kind="lund",color=null){const g=new THREE.Group(),isR=kind==="river-boat",isN=kind==="north-river",w=isR?2.9:isN?2.8:2.45,l=isR?5.8:isN?6.2:5.5,paint=color??(isR?0x9babb0:isN?0x8caaa9:0xc5c7b5),mat=new THREE.MeshStandardMaterial({color:paint,metalness:.45,roughness:.42}),dark=new THREE.MeshStandardMaterial({color:0x34464a,metalness:.4,roughness:.6});const hull=new THREE.Mesh(new THREE.BoxGeometry(w,.62,l),mat);hull.position.y=.1;hull.castShadow=true;g.add(hull);const bow=new THREE.Mesh(new THREE.ConeGeometry(w*.52,1.8,4),mat);bow.rotation.x=Math.PI/2;bow.position.set(0,.1,-l*.57);bow.scale.set(1,.65,1);g.add(bow);const rim=new THREE.Mesh(new THREE.BoxGeometry(w-.22,.28,l-.55),dark);rim.position.y=.43;g.add(rim);for(const z of [-.9,.85]){let seat=new THREE.Mesh(new THREE.BoxGeometry(w*.62,.3,.55),new THREE.MeshStandardMaterial({color:0x263a40}));seat.position.set(0,.67,z);g.add(seat);}let console=new THREE.Mesh(new THREE.BoxGeometry(.82,.58,.42),new THREE.MeshStandardMaterial({color:0x40575c}));console.position.set(0,.82,-.3);g.add(console);if(isN){let cab=new THREE.Mesh(new THREE.BoxGeometry(1.65,1.05,1.45),new THREE.MeshStandardMaterial({color:0x526b70}));cab.position.set(0,1.25,-1.35);g.add(cab);let glass=new THREE.Mesh(new THREE.BoxGeometry(1.5,.48,.04),new THREE.MeshStandardMaterial({color:0x9cc7d0,metalness:.35,roughness:.15,transparent:true,opacity:.7}));glass.position.set(0,1.55,-2.1);g.add(glass);}if(isR){let motor=new THREE.Mesh(new THREE.BoxGeometry(.38,.9,.42),new THREE.MeshStandardMaterial({color:0x303c40,metalness:.45}));motor.position.set(0,.25,l*.53);g.add(motor);}return g;}
+function makeBoat(kind="lund",color=null){
+const g=new THREE.Group(),isR=kind==="river-boat",isN=kind==="north-river",isL=kind==="lund",w=isR?2.9:isN?2.8:2.45,l=isR?5.8:isN?6.2:6.4;
+const aluminum=new THREE.MeshStandardMaterial({color:0xb9c3c5,metalness:.72,roughness:.32}),dark=new THREE.MeshStandardMaterial({color:0x20292c,metalness:.55,roughness:.42}),red=new THREE.MeshStandardMaterial({color:0xc71920,metalness:.28,roughness:.38}),black=new THREE.MeshStandardMaterial({color:0x080d11,metalness:.62,roughness:.28}),rubber=new THREE.MeshStandardMaterial({color:0x30383a,roughness:.85});
+const hull=new THREE.Mesh(new THREE.BoxGeometry(w,.5,l),isL?aluminum:new THREE.MeshStandardMaterial({color:color??(isR?0x9babb0:0x8caaa9),metalness:.45,roughness:.42}));hull.position.y=.05;hull.castShadow=true;g.add(hull);
+const bow=new THREE.Mesh(new THREE.ConeGeometry(w*.51,1.45,4),isL?aluminum:hull.material);bow.rotation.x=Math.PI/2;bow.position.set(0,.08,-l*.53);bow.scale.set(1,.55,1);g.add(bow);
+const rim=new THREE.Mesh(new THREE.BoxGeometry(w-.12,.14,l-.25),aluminum);rim.position.y=.34;g.add(rim);
+if(isL){
+ for(const side of [-1,1]){
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(.075,.49,l-1.05),red);panel.position.set(side*(w/2-.025,.02,.03);panel.castShadow=true;g.add(panel);
+  const rub=new THREE.Mesh(new THREE.BoxGeometry(.09,.1,l-.65),dark);rub.position.set(side*(w/2+.012,-.25,.02);g.add(rub);
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(.09,.075,l-.3),aluminum);rail.position.set(side*(w/2-.015,.32,0);g.add(rail);
+  for(const z of [-1.45,-.25,1.0]){const rib=new THREE.Mesh(new THREE.BoxGeometry(.045,.34,.11),aluminum);rib.position.set(side*(w/2-.07,.35,z);g.add(rib);}
+ }
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(w-.28,.08,l-.55),new THREE.MeshStandardMaterial({color:0x9aa4a5,metalness:.55,roughness:.48}));floor.position.y=.32;g.add(floor);
+ for(const z of [-1.35,.35,1.75]){const seat=new THREE.Mesh(new THREE.BoxGeometry(w*.68,.16,.22),dark);seat.position.set(0,.62,z);g.add(seat);}
+ const transom=new THREE.Mesh(new THREE.BoxGeometry(w*.76,.22,.16),aluminum);transom.position.set(0,.32,l*.48);g.add(transom);
+ const motor=new THREE.Group();
+ const cowling=new THREE.Mesh(new THREE.BoxGeometry(.62,.82,.58),black);cowling.position.y=.93;motor.add(cowling);
+ const cap=new THREE.Mesh(new THREE.BoxGeometry(.58,.12,.54),dark);cap.position.y=1.4;motor.add(cap);
+ const lower=new THREE.Mesh(new THREE.BoxGeometry(.16,.7,.18),black);lower.position.set(0,.25,.12);motor.add(lower);
+ const skeg=new THREE.Mesh(new THREE.BoxGeometry(.48,.08,.25),aluminum);skeg.position.set(0,-.12,.14);motor.add(skeg);
+ motor.position.set(0,.18,l*.52);g.add(motor);
+ const tiller=new THREE.Mesh(new THREE.BoxGeometry(.12,.1,.95),black);tiller.position.set(.42,1.03,l*.42);tiller.rotation.y=-.28;g.add(tiller);
+}else{
+ for(const z of [-.9,.85]){let seat=new THREE.Mesh(new THREE.BoxGeometry(w*.62,.3,.55),dark);seat.position.set(0,.67,z);g.add(seat);}
+ let console=new THREE.Mesh(new THREE.BoxGeometry(.82,.58,.42),new THREE.MeshStandardMaterial({color:0x40575c}));console.position.set(0,.82,-.3);g.add(console);
+ if(isN){let cab=new THREE.Mesh(new THREE.BoxGeometry(1.65,1.05,1.45),new THREE.MeshStandardMaterial({color:0x526b70}));cab.position.set(0,1.25,-1.35);g.add(cab);let glass=new THREE.Mesh(new THREE.BoxGeometry(1.5,.48,.04),new THREE.MeshStandardMaterial({color:0x9cc7d0,metalness:.35,roughness:.15,transparent:true,opacity:.7}));glass.position.set(0,1.55,-2.1);g.add(glass);}
+ if(isR){let motor=new THREE.Mesh(new THREE.BoxGeometry(.38,.9,.42),black);motor.position.set(0,.25,l*.53);g.add(motor);}
+}
+return g;
+}
 let selectedBoat="lund",boat=makeBoat(selectedBoat);scene.add(boat);boat.position.set(0,-.3,0);
 document.querySelectorAll(".boat-option").forEach(el=>el.addEventListener("click",()=>{selectedBoat=el.dataset.boat;document.querySelectorAll(".boat-option").forEach(x=>x.classList.toggle("selected",x===el));document.querySelector("#vesselName").textContent=selectedBoat==="north-river"?"NORTH RIVER":selectedBoat==="river-boat"?"RIVER BOAT":"LUND";if(!started){scene.remove(boat);boat=makeBoat(selectedBoat);scene.add(boat);boat.position.set(0,-.3,0);}}));
 const otherBoats=new Map(),sealMeshes=new Map(),localSeals=[];
-function makeSeal(x,z,id){let g=new THREE.Group(),body=new THREE.Mesh(new THREE.SphereGeometry(.7,16,12),new THREE.MeshStandardMaterial({color:0x596c70,roughness:.8}));body.scale.set(.7,.48,1.25);g.add(body);let head=new THREE.Mesh(new THREE.SphereGeometry(.36,14,10),new THREE.MeshStandardMaterial({color:0x6d8183}));head.position.set(0,.13,-.85);g.add(head);for(let side of [-1,1]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),new THREE.MeshBasicMaterial({color:0x10191b}));eye.position.set(side*.25,.22,-1.02);g.add(eye);}g.position.set(x,-.1,z);g.userData={id,state:"swimming",homeX:x,homeZ:z,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55};scene.add(g);sealMeshes.set(id,g);localSeals.push(g);return g;}
+function makeSeal(x,z,id){
+const g=new THREE.Group();
+const coat=new THREE.MeshStandardMaterial({color:0xc9c0a7,roughness:.94}),belly=new THREE.MeshStandardMaterial({color:0xe0d8c5,roughness:1}),muzzleMat=new THREE.MeshStandardMaterial({color:0x8b8172,roughness:.88}),noseMat=new THREE.MeshStandardMaterial({color:0x282522,roughness:.65}),eyeMat=new THREE.MeshStandardMaterial({color:0x171513,roughness:.35}),flipperMat=new THREE.MeshStandardMaterial({color:0xaaa18f,roughness:.92});
+const body=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),coat);body.scale.set(.88,.48,1.5);body.position.y=.02;g.add(body);
+const underside=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),belly);underside.scale.set(.73,.24,1.22);underside.position.set(0,-.18,.04);g.add(underside);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.48,20,16),coat);head.scale.set(1,.9,1.02);head.position.set(0,.18,-1.12);g.add(head);
+const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.28,18,12),muzzleMat);muzzle.scale.set(1,.7,.9);muzzle.position.set(0,.02,-1.48);g.add(muzzle);
+const nose=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),noseMat);nose.scale.set(1,.72,.7);nose.position.set(0,.11,-1.69);g.add(nose);
+for(const side of [-1,1]){
+ const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),eyeMat);eye.position.set(side*.34,.29,-1.38);g.add(eye);
+ const flipper=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),flipperMat);flipper.scale.set(.19,.09,.48);flipper.position.set(side*.72,-.2,-.38);flipper.rotation.y=side*.28;flipper.rotation.z=side*.2;g.add(flipper);
+ for(let j=0;j<4;j++){const curve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(side*.1,.04,-1.57),new THREE.Vector3(side*(.28+j*.045),.16-j*.035,-1.77),new THREE.Vector3(side*(.55+j*.11),.09-j*.055,-1.88-j*.025));const whisker=new THREE.Mesh(new THREE.TubeGeometry(curve,10,.009,5,false),new THREE.MeshStandardMaterial({color:0xeee6d8,roughness:1}));g.add(whisker);}
+}
+const rearFlipper=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),flipperMat);rearFlipper.scale.set(.22,.08,.48);rearFlipper.position.set(0,-.05,1.48);g.add(rearFlipper);
+g.position.set(x,-.1,z);g.userData={id,state:"swimming",homeX:x,homeZ:z,phase:Math.random()*Math.PI*2,speed:.55+Math.random()*.45};scene.add(g);sealMeshes.set(id,g);localSeals.push(g);return g;
+}
 for(let i=0;i<12;i++){let a=i*2.4,r=45+(i%3)*12;makeSeal(Math.cos(a)*r,Math.sin(a)*r,"seal-"+i);}
 let yaw=0,pitch=0,started=false,locked=false,velocity=0,lastSend=0;const keys={},toastEl=document.querySelector("#toast");
 const weapon=new THREE.Group();const gunMat=new THREE.MeshStandardMaterial({color:0x26343a,metalness:.72,roughness:.32}),woodMat=new THREE.MeshStandardMaterial({color:0x71543a,roughness:.72});
