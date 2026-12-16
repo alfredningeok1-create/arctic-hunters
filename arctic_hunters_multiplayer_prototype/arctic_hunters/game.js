@@ -113,18 +113,42 @@ function makeBoat(kind="lund",color=null){
  lockerLid.position.set(0,1.255,-1.92);lockerLid.rotation.x=-.035;g.add(lockerLid);
  for(const x of [-.62,.62]){const hinge=new THREE.Mesh(new THREE.BoxGeometry(.13,.045,.055),darkMat);hinge.position.set(x,1.31,-2.12);g.add(hinge);}
  const latch=new THREE.Mesh(new THREE.BoxGeometry(.12,.07,.035),trimMat);latch.position.set(0,1.31,-1.55);g.add(latch);
- // Rear driver position with padded seat and backrest, behind the passenger area.
- const driverBase=new THREE.Mesh(new THREE.BoxGeometry(.88,.16,.62),seatMat);
- driverBase.position.set(-.12,.73,1.45);g.add(driverBase);
- const driverBack=new THREE.Mesh(new THREE.BoxGeometry(.88,.58,.16),seatMat);
- driverBack.position.set(-.12,1.02,1.72);g.add(driverBack);
- const driverPedestal=new THREE.Mesh(new THREE.BoxGeometry(.18,.26,.2),darkMat);
- driverPedestal.position.set(-.12,.58,1.48);g.add(driverPedestal);
- // Low passenger cross-bench on the opposite side of the aft cockpit.
- const aftBench=new THREE.Mesh(new THREE.BoxGeometry(.86,.15,.48),innerMat);
- aftBench.position.set(.55,.64,2.12);g.add(aftBench);
- const benchEdge=new THREE.Mesh(new THREE.BoxGeometry(.88,.045,.5),trimMat);
- benchEdge.position.set(.55,.73,2.12);g.add(benchEdge);
+ // Two padded swivel seats on aluminum pedestal bases, as in the reference boat.
+ function addSwivelSeat(x,z,scale=1){
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.075,.105,.42,16),trimMat);
+  post.position.set(x,.73,z);g.add(post);
+  const swivel=new THREE.Mesh(new THREE.CylinderGeometry(.2,.22,.065,18),darkMat);
+  swivel.position.set(x,.98,z);g.add(swivel);
+  const cushion=new THREE.Mesh(new THREE.BoxGeometry(.72*scale,.18,.64*scale),seatMat);
+  cushion.position.set(x,1.105,z);g.add(cushion);
+  const topPad=new THREE.Mesh(new THREE.BoxGeometry(.67*scale,.045,.59*scale),new THREE.MeshStandardMaterial({color:0x8f9694,roughness:.98}));
+  topPad.position.set(x,1.215,z);g.add(topPad);
+  const back=new THREE.Mesh(new THREE.BoxGeometry(.7*scale,.48,.15),seatMat);
+  back.position.set(x,1.43,z+.24*scale);back.rotation.x=-.1;g.add(back);
+  const backPad=new THREE.Mesh(new THREE.BoxGeometry(.64*scale,.39,.045),new THREE.MeshStandardMaterial({color:0x8f9694,roughness:.98}));
+  backPad.position.set(x,1.44,z+.15*scale);g.add(backPad);
+ }
+ addSwivelSeat(-.48,-.28,.96);
+ addSwivelSeat(.28,-2.18,.88);
+ // Driver sits at the stern with the tiller handle within easy reach.
+ const driverBase=new THREE.Mesh(new THREE.BoxGeometry(.82,.16,.58),seatMat);
+ driverBase.position.set(-.28,.72,1.82);g.add(driverBase);
+ const driverBack=new THREE.Mesh(new THREE.BoxGeometry(.82,.48,.15),seatMat);
+ driverBack.position.set(-.28,1.02,2.05);g.add(driverBack);
+ const driverPedestal=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.35,14),trimMat);
+ driverPedestal.position.set(-.28,.48,1.82);g.add(driverPedestal);
+ // Starboard side storage locker with carpeted lid and a small fish finder display.
+ const sideLocker=new THREE.Mesh(new THREE.BoxGeometry(.42,.34,1.08),innerMat);
+ sideLocker.position.set(.78,.69,.62);g.add(sideLocker);
+ const sideLid=new THREE.Mesh(new THREE.BoxGeometry(.44,.045,1.1),seatMat);
+ sideLid.position.set(.78,.88,.62);g.add(sideLid);
+ const finderMount=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.26,12),trimMat);
+ finderMount.position.set(.88,.77,-.08);g.add(finderMount);
+ const finder=new THREE.Mesh(new THREE.BoxGeometry(.38,.3,.13),darkMat);
+ finder.position.set(.88,1.02,-.1);g.add(finder);
+ const finderScreen=new THREE.Mesh(new THREE.PlaneGeometry(.28,.19),new THREE.MeshStandardMaterial({color:0x123743,emissive:0x1c5968,emissiveIntensity:.55}));
+ finderScreen.position.set(.88,1.025,-.17);g.add(finderScreen);
+ // Low aft side bench and open standing room remain clear around the tiller.
  for(const side of [-1,1]){
   const cleat=new THREE.Mesh(new THREE.BoxGeometry(.2,.055,.08),darkMat);cleat.position.set(side*.9,.57,2.35);g.add(cleat);
   const grab=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.48,8),trimMat);grab.position.set(side*1.04,.87,-2.45);grab.rotation.z=Math.PI/2;g.add(grab);
