@@ -27,40 +27,46 @@ for(let i=0;i<92;i++){
  const group=makeIce(x,z,sx,sz,a);
  iceFields.push({x,z,sx,sz,rotation:a,radius:Math.max(sx,sz)+2,group,phase:group.userData.phase});
 }
-// Long, low Arctic gravel beach based on the shoreline reference photo.
+// One continuous, extra-long Arctic gravel beach based on the shoreline reference photo.
 const beachGroup=new THREE.Group();
 const sandMat=new THREE.MeshStandardMaterial({color:0x776d5b,roughness:1});
 const pebbleMat=new THREE.MeshStandardMaterial({color:0x5c584f,roughness:1});
 const wetSandMat=new THREE.MeshStandardMaterial({color:0x494d49,roughness:1});
 const beachShape=new THREE.Shape();
-beachShape.moveTo(-52,-34);beachShape.bezierCurveTo(-30,-39,28,-38,52,-29);
-beachShape.lineTo(53,12);beachShape.bezierCurveTo(35,17,22,14,8,18);
-beachShape.bezierCurveTo(-12,21,-30,14,-53,19);beachShape.closePath();
-const beachMesh=new THREE.Mesh(new THREE.ShapeGeometry(beachShape,36),sandMat);
+beachShape.moveTo(-150,-34);
+beachShape.bezierCurveTo(-92,-40,82,-39,150,-29);
+beachShape.lineTo(151,12);
+beachShape.bezierCurveTo(102,17,66,14,20,18);
+beachShape.bezierCurveTo(-36,21,-96,14,-151,19);
+beachShape.closePath();
+const beachMesh=new THREE.Mesh(new THREE.ShapeGeometry(beachShape,72),sandMat);
 beachMesh.rotation.x=-Math.PI/2;beachMesh.position.y=.12;beachMesh.receiveShadow=true;beachGroup.add(beachMesh);
-const wetBandShape=new THREE.Shape();wetBandShape.moveTo(-53,10);wetBandShape.bezierCurveTo(-28,7,25,9,53,5);wetBandShape.lineTo(53,13);wetBandShape.bezierCurveTo(25,18,-25,18,-53,19);wetBandShape.closePath();
-const wetBand=new THREE.Mesh(new THREE.ShapeGeometry(wetBandShape,24),wetSandMat);wetBand.rotation.x=-Math.PI/2;wetBand.position.y=.145;beachGroup.add(wetBand);
-for(let i=0;i<520;i++){
+const wetBandShape=new THREE.Shape();
+wetBandShape.moveTo(-151,10);wetBandShape.bezierCurveTo(-82,7,80,9,151,5);
+wetBandShape.lineTo(151,13);wetBandShape.bezierCurveTo(80,18,-80,18,-151,19);wetBandShape.closePath();
+const wetBand=new THREE.Mesh(new THREE.ShapeGeometry(wetBandShape,60),wetSandMat);
+wetBand.rotation.x=-Math.PI/2;wetBand.position.y=.145;beachGroup.add(wetBand);
+for(let i=0;i<1500;i++){
  const r=.07+Math.random()*.2,pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0),i%5===0?iceBaseMat:pebbleMat);
- pebble.scale.set(1.35,.42,.82);pebble.position.set((Math.random()-.5)*102,.19+Math.random()*.035,-25+Math.random()*39);
+ pebble.scale.set(1.35,.42,.82);pebble.position.set((Math.random()-.5)*298,.19+Math.random()*.035,-25+Math.random()*39);
  pebble.rotation.y=Math.random()*Math.PI;pebble.castShadow=true;beachGroup.add(pebble);
 }
-for(let i=0;i<18;i++){
+for(let i=0;i<52;i++){
  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+(i%4)*.24,0),iceBaseMat);
- rock.scale.set(1.5,.62,1.05);rock.position.set((Math.random()-.5)*96,.24,-25+Math.random()*17);
+ rock.scale.set(1.5,.62,1.05);rock.position.set((Math.random()-.5)*282,.24,-25+Math.random()*17);
  rock.rotation.y=Math.random()*Math.PI;rock.castShadow=true;beachGroup.add(rock);
 }
 beachGroup.position.set(-158,0,8);scene.add(beachGroup);
 const shoreWaves=[];
-for(let i=0;i<4;i++){
+for(let i=0;i<5;i++){
  const mat=new THREE.MeshBasicMaterial({color:i===0?0xf0f2ed:0xdce7e5,transparent:true,opacity:.58-i*.09,depthWrite:false,side:THREE.DoubleSide});
- const geo=new THREE.PlaneGeometry(104,1.25+i*.55,1,1);
+ const geo=new THREE.PlaneGeometry(300,1.25+i*.55,1,1);
  const wave=new THREE.Mesh(geo,mat);wave.rotation.x=-Math.PI/2;wave.position.set(-158,-.48,29+i*3.4);wave.userData={phase:i*1.8,baseZ:29+i*3.4};scene.add(wave);shoreWaves.push(wave);
 }
 const shoreFoam=[];
-for(let i=0;i<95;i++){
+for(let i=0;i<260;i++){
  const foam=new THREE.Mesh(new THREE.CircleGeometry(.12+Math.random()*.32,7),new THREE.MeshBasicMaterial({color:0xe5eeeb,transparent:true,opacity:.35+Math.random()*.4,depthWrite:false}));
- foam.rotation.x=-Math.PI/2;foam.position.set(-210+Math.random()*104,-.46,24+Math.random()*14);foam.userData={phase:Math.random()*Math.PI*2,drift:.35+Math.random()*.65};scene.add(foam);shoreFoam.push(foam);
+ foam.rotation.x=-Math.PI/2;foam.position.set(-308+Math.random()*300,-.46,24+Math.random()*14);foam.userData={phase:Math.random()*Math.PI*2,drift:.35+Math.random()*.65};scene.add(foam);shoreFoam.push(foam);
 }
 function makeOpenBowheadSkiff(){
  const g=new THREE.Group(),al=new THREE.MeshStandardMaterial({color:0xbecbce,metalness:.72,roughness:.34}),inside=new THREE.MeshStandardMaterial({color:0x87999c,metalness:.32,roughness:.55}),orange=new THREE.MeshStandardMaterial({color:0xb96b31,roughness:.58}),dark=new THREE.MeshStandardMaterial({color:0x273940,metalness:.55,roughness:.4});
