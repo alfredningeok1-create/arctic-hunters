@@ -160,12 +160,66 @@ let net=null;document.querySelector("#launch").addEventListener("click",()=>{if(
 document.addEventListener("pointerlockchange",()=>locked=document.pointerLockElement===renderer.domElement);document.addEventListener("contextmenu",e=>e.preventDefault());document.addEventListener("mousedown",e=>{if(started&&e.button===2){aiming=true;document.querySelector("#scopeOverlay").classList.add("active");}});document.addEventListener("mouseup",e=>{if(e.button===2){aiming=false;document.querySelector("#scopeOverlay").classList.remove("active");}});document.addEventListener("mousemove",e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=Math.max(-.55,Math.min(.55,pitch-e.movementY*.0018));});
 function nearestSeal(max=60,state="swimming"){let best=null,d=1e9;for(let s of localSeals){if(!s.visible||s.userData.state!==state)continue;let q=s.position.distanceTo(boat.position);if(q<d){d=q;best=s;}}return d<max?best:null;}
 let selectedWeapon="rifle",activeHarpoon=null,towTarget=null,towProgress=0;
-function switchWeapon(kind){selectedWeapon=kind;weapon.visible=kind==="rifle"&&!aiming;document.querySelector("#weaponName").textContent=kind==="harpoon"?"HARPOON":"RIFLE";toast(kind==="harpoon"?"HARPOON EQUIPPED":"RIFLE EQUIPPED");}
-function makeHarpoonMesh(){const g=new THREE.Group(),shaft=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.95,8),new THREE.MeshStandardMaterial({color:0xb9c7c7,metalness:.75,roughness:.3}));shaft.rotation.x=Math.PI/2;g.add(shaft);const tip=new THREE.Mesh(new THREE.ConeGeometry(.075,.24,8),new THREE.MeshStandardMaterial({color:0xd5dedb,metalness:.8}));tip.rotation.x=-Math.PI/2;tip.position.z=-.57;g.add(tip);const barb=new THREE.Mesh(new THREE.ConeGeometry(.045,.16,6),new THREE.MeshStandardMaterial({color:0x82989a,metalness:.7}));barb.rotation.x=Math.PI/2;barb.position.z=.25;g.add(barb);return g;}
-function fireHarpoon(){if(activeHarpoon){toast("HARPOON ALREADY IN FLIGHT");return;}const origin=camera.position.clone(),direction=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).normalize(),mesh=makeHarpoonMesh();mesh.position.copy(origin).addScaledVector(direction,.8);scene.add(mesh);activeHarpoon={mesh,position:mesh.position.clone(),velocity:direction.multiplyScalar(27).add(new THREE.Vector3(0,1.4,0)),age:0};toast("HARPOON THROWN — WATCH ITS FLIGHT");}
-function updateHarpoonFlight(dt){if(!activeHarpoon)return;const h=activeHarpoon;h.age+=dt;h.velocity.y-=9.8*dt;h.position.addScaledVector(h.velocity,dt);h.mesh.position.copy(h.position);const direction=h.velocity.clone().normalize();h.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);let hit=null,best=1.35;for(const s of localSeals){if(!s.visible||s.userData.state!=="shot")continue;const d=s.position.clone().add(new THREE.Vector3(0,.1,0)).distanceTo(h.position);if(d<best){best=d;hit=s;}}if(hit){net?.send({type:"action",action:"harpoon",target:hit.userData.id});towTarget=hit;towProgress=0;scene.remove(h.mesh);activeHarpoon=null;toast("HARPOON CONNECTED — PRESS R TO TOW");return;}if(h.position.y<-.65||h.age>4.5){scene.remove(h.mesh);activeHarpoon=null;toast("HARPOON SPLASHED — TRY AGAIN");}}
+function switchWeapon(kind){selectedWeapon=kind;weapon.visible=kind==="rifle"&&!aiming;if(heldHarpoon)heldHarpoon.visible=kind==="harpoon";document.querySelector("#weaponName").textContent=kind==="harpoon"?"HARPOON":"RIFLE";toast(kind==="harpoon"?"HARPOON EQUIPPED":"RIFLE EQUIPPED");}
+function makeHarpoonMesh(){
+ const g=new THREE.Group(),shaftMat=new THREE.MeshStandardMaterial({color:0xb9c7c7,metalness:.75,roughness:.3}),tipMat=new THREE.MeshStandardMaterial({color:0xd5dedb,metalness:.8}),barbMat=new THREE.MeshStandardMaterial({color:0x82989a,metalness:.7});
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.95,8),shaftMat);shaft.rotation.x=Math.PI/2;g.add(shaft);
+ const tip=new THREE.Mesh(new THREE.ConeGeometry(.075,.24,8),tipMat);tip.rotation.x=-Math.PI/2;tip.position.z=-.57;g.add(tip);
+ const barb=new THREE.Mesh(new THREE.ConeGeometry(.045,.16,6),barbMat);barb.rotation.x=Math.PI/2;barb.position.z=.25;g.add(barb);
+ const grip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.2,8),new THREE.MeshStandardMaterial({color:0x5d4935,roughness:.85}));grip.rotation.x=Math.PI/2;grip.position.z=.36;g.add(grip);
+ return g;
+}
+let heldHarpoon=makeHarpoonMesh(),throwAnim=0,towRig=null;
+heldHarpoon.scale.setScalar(.82);heldHarpoon.position.set(.48,-.36,-.62);heldHarpoon.rotation.z=-.12;camera.add(heldHarpoon);heldHarpoon.visible=false;
+function makeHarpoonBuoy(){
+ const g=new THREE.Group(),orange=new THREE.MeshStandardMaterial({color:0xf07828,roughness:.55}),dark=new THREE.MeshStandardMaterial({color:0x303d40,roughness:.65});
+ const floatBody=new THREE.Mesh(new THREE.SphereGeometry(.24,16,12),orange);floatBody.scale.set(1,.72,1.22);g.add(floatBody);
+ const cap=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.12,12),dark);cap.position.y=.17;g.add(cap);
+ const eye=new THREE.Mesh(new THREE.TorusGeometry(.075,.018,6,12),dark);eye.position.y=.22;eye.rotation.x=Math.PI/2;g.add(eye);
+ return g;
+}
+function makeHarpoonRig(){
+ const mesh=makeHarpoonMesh(),buoy=makeHarpoonBuoy(),ropeMat=new THREE.LineBasicMaterial({color:0xddd3b6,transparent:true,opacity:.95});
+ const rope=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),ropeMat);
+ scene.add(mesh,buoy,rope);return {mesh,buoy,rope,floatPosition:new THREE.Vector3(),position:mesh.position.clone(),velocity:new THREE.Vector3(),age:0,latched:false,floatOnly:false,expires:0,target:null};
+}
+function updateHarpoonRig(rig,t){
+ if(!rig)return;
+ const direction=rig.velocity.lengthSq()>.001?rig.velocity.clone().normalize():new THREE.Vector3(0,0,-1);
+ if(rig.latched&&rig.target){
+  rig.position.copy(rig.target.position).add(new THREE.Vector3(0,.22,0));rig.mesh.position.copy(rig.position);
+  const away=rig.position.clone().sub(boat.position);away.y=0;if(away.lengthSq()<.01)away.set(0,0,1);away.normalize();
+  rig.floatPosition.copy(rig.position).addScaledVector(away,2.15);
+ }else if(rig.floatOnly){
+  rig.floatPosition.y=.05+oceanWave(rig.floatPosition.x,rig.floatPosition.z,t)*.08;
+ }else{
+  rig.floatPosition.copy(rig.position).addScaledVector(direction,-2.05);
+  rig.floatPosition.y=Math.max(rig.position.y-.08,.04+oceanWave(rig.floatPosition.x,rig.floatPosition.z,t)*.06);
+ }
+ rig.buoy.position.copy(rig.floatPosition);rig.buoy.position.y+=Math.sin(t*.004+rig.age)*.045;rig.buoy.rotation.z=Math.sin(t*.002+rig.age)*.08;
+ if(!rig.floatOnly){rig.rope.geometry.setFromPoints([rig.position,rig.floatPosition]);rig.rope.visible=true;}else{rig.rope.visible=false;}
+}
+function fireHarpoon(){
+ if(activeHarpoon){toast("HARPOON ALREADY IN FLIGHT");return;}
+ if(towRig){scene.remove(towRig.mesh,towRig.buoy,towRig.rope);towRig.mesh.geometry?.dispose();towRig=null;}
+ const origin=camera.position.clone(),direction=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).normalize(),rig=makeHarpoonRig();
+ rig.position.copy(origin).addScaledVector(direction,.8);rig.mesh.position.copy(rig.position);rig.velocity.copy(direction.multiplyScalar(27).add(new THREE.Vector3(0,1.4,0)));rig.age=0;
+ rig.floatPosition.copy(rig.position).addScaledVector(rig.velocity.clone().normalize(),-2.05);activeHarpoon=rig;throwAnim=.28;heldHarpoon.visible=true;
+ toast("HARPOON THROWN — FLOAT AND LINE DEPLOYED");
+}
+function updateHarpoonFlight(dt,t){
+ if(!activeHarpoon)return;const h=activeHarpoon;h.age+=dt;h.velocity.y-=9.8*dt;h.position.addScaledVector(h.velocity,dt);h.mesh.position.copy(h.position);
+ const direction=h.velocity.clone().normalize();h.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);
+ let hit=null,best=1.35;for(const s of localSeals){if(!s.visible||s.userData.state!=="shot")continue;const d=s.position.clone().add(new THREE.Vector3(0,.1,0)).distanceTo(h.position);if(d<best){best=d;hit=s;}}
+ if(hit){net?.send({type:"action",action:"harpoon",target:hit.userData.id});towTarget=hit;towProgress=0;h.latched=true;h.target=hit;h.position.copy(hit.position).add(new THREE.Vector3(0,.22,0));h.mesh.position.copy(h.position);towRig=h;activeHarpoon=null;toast("HARPOON CONNECTED — FLOAT DEPLOYED — PRESS R TO TOW");return;}
+ if(h.position.y<-.65||h.age>4.5){h.floatOnly=true;h.expires=performance.now()+9000;h.floatPosition.set(h.position.x,.05,h.position.z);scene.remove(h.mesh);towRig=h;activeHarpoon=null;toast("HARPOON FLOATING — THROW AGAIN WHEN READY");}
+}
+function updateTowRig(t){
+ if(!towRig)return;updateHarpoonRig(towRig,t);
+ if(towRig.floatOnly&&performance.now()>towRig.expires){scene.remove(towRig.mesh,towRig.buoy,towRig.rope);towRig.buoy.geometry?.dispose();towRig=null;}
+}
 function beginTow(){if(!towTarget||!towTarget.visible||towTarget.userData.state!=="harpooned"){towTarget=nearestSeal(24,"harpooned");towProgress=0;}if(!towTarget){toast("HARPOON A SEAL FIRST");return;}let closest=iceFields[0],best=Infinity;for(const ice of iceFields){const d=Math.hypot(towTarget.position.x-ice.x,towTarget.position.z-ice.z);if(d<best){best=d;closest=ice;}}const dx=towTarget.position.x-closest.x,dz=towTarget.position.z-closest.z,len=Math.hypot(dx,dz)||1;towTarget.userData.towEnd=new THREE.Vector3(closest.x+dx/len*(closest.radius*.72),-.05,closest.z+dz/len*(closest.radius*.72));towProgress=0;toast("TOW LINE TIGHT — PULLING TO ICE");}
-function harvestAtIce(){if(!towTarget||!towTarget.visible||!towTarget.userData.towEnd||towTarget.position.distanceTo(towTarget.userData.towEnd)>.8){toast("TOW THE SEAL UP TO THE ICE FIRST — PRESS R");return;}if(towTarget.position.distanceTo(boat.position)>18){toast("MOVE BOAT CLOSER TO THE ICE");return;}net?.send({type:"action",action:"butcher",target:towTarget.userData.id});toast("SEAL PULLED ONTO ICE — HARVEST COMPLETE");document.querySelector("#objective").textContent="Seal brought onto ice · harvest logged";towTarget=null;towProgress=0;}
+function harvestAtIce(){if(!towTarget||!towTarget.visible||!towTarget.userData.towEnd||towTarget.position.distanceTo(towTarget.userData.towEnd)>.8){toast("TOW THE SEAL UP TO THE ICE FIRST — PRESS R");return;}if(towTarget.position.distanceTo(boat.position)>18){toast("MOVE BOAT CLOSER TO THE ICE");return;}net?.send({type:"action",action:"butcher",target:towTarget.userData.id});toast("SEAL PULLED ONTO ICE — HARVEST COMPLETE");document.querySelector("#objective").textContent="Seal brought onto ice · harvest logged";if(towRig){scene.remove(towRig.mesh,towRig.buoy,towRig.rope);towRig=null;}towTarget=null;towProgress=0;}
 const aimRay=new THREE.Raycaster();
 let lastShotAt=0;
 function shootSeal(){
@@ -260,7 +314,7 @@ function animate(t){
   camera.rotation.order="YXZ";camera.rotation.set(pitch+boat.rotation.x*.18,yaw,boat.rotation.z*.65+Math.sin(t*.0013)*.002);
   camera.fov=aiming?24:68;camera.updateProjectionMatrix();weapon.visible=selectedWeapon==="rifle"&&!aiming;boat.visible=!aiming;
   for(let i=0;i<wp.count;i++){const x=waterBase[i][0],z=waterBase[i][1];wp.setZ(i,oceanWave(x,z,t));}
-  waterGeo.computeVertexNormals();updateEffects(dt,t);updateHarpoonFlight(dt);
+  waterGeo.computeVertexNormals();updateEffects(dt,t);updateHarpoonFlight(dt,t);updateTowRig(t);if(throwAnim>0){throwAnim=Math.max(0,throwAnim-dt);const p=1-throwAnim/.28;heldHarpoon.position.set(.48+p*.32,-.36-p*.12,-.62-p*.48);heldHarpoon.rotation.x=-p*.45;heldHarpoon.visible=selectedWeapon==="harpoon";}else{heldHarpoon.position.set(.48,-.36,-.62);heldHarpoon.rotation.set(0,0,-.12);heldHarpoon.visible=selectedWeapon==="harpoon";}
   if(towTarget&&towTarget.visible&&towTarget.userData.towEnd){const delta=towTarget.userData.towEnd.clone().sub(towTarget.position),distance=delta.length();if(distance>.18){const step=Math.min(distance,dt*2.6);towTarget.position.addScaledVector(delta.normalize(),step);towTarget.rotation.y=Math.atan2(delta.x,delta.z);towTarget.position.y=-.12+Math.sin(t*.003)*.035;}else{towTarget.position.copy(towTarget.userData.towEnd);towTarget.position.y=-.04;}}
   waterMat.color.setHSL(.53,.42,.205+Math.sin(t*.0004)*.012);
   for(const ice of iceFields){if(ice.group){ice.group.position.y=Math.sin(t*.00045+ice.phase)*.035;ice.group.rotation.z=Math.sin(t*.0003+ice.phase)*.003;ice.group.rotation.x=Math.cos(t*.00034+ice.phase)*.002;}}
