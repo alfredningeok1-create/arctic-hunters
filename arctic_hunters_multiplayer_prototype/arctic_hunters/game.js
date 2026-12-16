@@ -480,7 +480,7 @@ function applyBulletHit(chosen,chosenType,impactPoint){
 function updateBulletProjectiles(dt){
  for(let i=liveBullets.length-1;i>=0;i--){
   const b=liveBullets[i],previous=b.position;
-  b.velocity.y-=9.81*dt;b.position.addScaledVector(b.velocity,dt);b.age+=dt;b.mesh.position.copy(b.position);
+  b.position.addScaledVector(b.velocity,dt);b.age+=dt;b.mesh.position.copy(b.position);
   bulletSegment.subVectors(b.position,previous);
   const segmentLengthSq=bulletSegment.lengthSq();
   let chosen=null,chosenType="",best=Infinity,impact=null;
@@ -499,12 +499,22 @@ function updateBulletProjectiles(dt){
    seal.updateWorldMatrix(true,true);
    const scale=seal.getWorldScale(new THREE.Vector3()).x;
    const headCenter=seal.userData.head.getWorldPosition(new THREE.Vector3());
-   // Head collision is separate and checked first so the larger submerged-body
-   // hit volume cannot turn a clear head hit into a body hit.
-   checkSphere(seal,"sealHead",headCenter,.43*scale);
-   const body=seal.userData.submergedParts?.find(part=>part.geometry?.type==="SphereGeometry"&&part.geometry.parameters?.radius===.78);
-   const bodyCenter=body?body.getWorldPosition(new THREE.Vector3()):seal.getWorldPosition(new THREE.Vector3());
-   checkSphere(seal,"seal",bodyCenter,.78*scale);
+   // Accurate head sphere follows the visible head, including seal bobbing.
+   checkSphere(seal,"sealHead",headCenter,.39*scale);
+   // Body collision is an oriented ellipsoid in seal-local space. It remains
+   // active while the body mesh is hidden below the waterline.
+   const inverse=seal.matrixWorld.clone().invert();
+   const localStart=previous.clone().applyMatrix4(inverse);
+   const localEnd=b.position.clone().applyMatrix4(inverse);
+   const radii=new THREE.Vector3(.62,.43,1.22);
+   const a=new THREE.Vector3(localStart.x/radii.x,localStart.y/radii.y,localStart.z/radii.z);
+   const z=new THREE.Vector3(localEnd.x/radii.x,localEnd.y/radii.y,localEnd.z/radii.z);
+   const segment=z.clone().sub(a),lenSq=segment.lengthSq();
+   const along=lenSq>0?THREE.MathUtils.clamp(-a.dot(segment)/lenSq,0,1):0;
+   const closest=a.clone().addScaledVector(segment,along);
+   if(closest.lengthSq()<=1&&along<best){
+    best=along;chosen=seal;chosenType="seal";impact=previous.clone().lerp(b.position,along);
+   }
   }
   for(const walrus of localWalruses){
    const center=walrus.getWorldPosition(new THREE.Vector3());
@@ -528,7 +538,7 @@ function shootSeal(){
  mesh.position.copy(origin);scene.add(mesh);
  liveBullets.push({mesh,position:origin.clone(),origin,velocity:direction.multiplyScalar(115),age:0});
  scareSealsFromGunshot(origin);
- toast("SHOT FIRED — BULLET DROP ACTIVE");
+ toast("SHOT FIRED — STRAIGHT-SHOOTING RIFLE");
 }
 function knifeHarvest(){harvestAtIce();}
 document.addEventListener("keydown",e=>{keys[e.code]=true;if(!started)return;if(e.code==="KeyV"&&!e.repeat&&boatRole==="driver"&&!onFoot){gunnerSeat=!gunnerSeat;setAiming(false);yaw=boatHeading;toast(gunnerSeat?"GUNNER MODE — 1 RIFLE · 2 HARPOON · CLICK / G TO USE":"DRIVER MODE — W A S D TO DRIVE · V TO SHOOT");document.querySelector("#objective").textContent=gunnerSeat?"Gunner seat: 1 rifle, 2 harpoon, click to shoot, G to throw · V to drive":"Driving the Lund: look around freely · press V to switch to shooting / harpooning";}if(e.code==="KeyF"){net?.send({type:"action",action:"flare"});toast("FLARE LAUNCHED");}if(e.code==="KeyE"){if(boatRole==="passenger"){toast("YOU ARE RIDING AS A PASSENGER — THE DRIVER CONTROLS THE BOAT");return;}if(towRig?.floatOnly){const d=Math.hypot(boat.position.x-towRig.floatPosition.x,boat.position.z-towRig.floatPosition.z);if(d<5.5){scene.remove(towRig.mesh,towRig.buoy,towRig.rope);towRig=null;toast("HARPOON FLOAT RETRIEVED — HARPOON READY");document.querySelector("#objective").textContent="Harpoon recovered · ready to throw";}else toast("FLOAT IS TOO FAR — DRIVE CLOSER TO RETRIEVE IT");return;}if(onFoot){const d=Math.hypot(playerPosition.x-boat.position.x,playerPosition.z-boat.position.z);if(d<4.8){onFoot=false;velocity=0;toast("BACK ABOARD — PRESS W TO DRIVE");document.querySelector("#objective").textContent="Explore the Arctic ice";}else toast("BOAT IS TOO FAR — WALK BACK TO IT");return;}let nearest=null,nearestD=1e9;for(const ice of iceFields){const d=Math.hypot(boat.position.x-ice.x,boat.position.z-ice.z);if(d<ice.radius+4.8&&d<nearestD){nearest=ice;nearestD=d;}}if(nearest){const dx=boat.position.x-nearest.x,dz=boat.position.z-nearest.z,len=Math.max(.001,Math.hypot(dx,dz));const lx=dx/len*.78,lz=dz/len*.78,co=Math.cos(nearest.rotation||0),si=Math.sin(nearest.rotation||0),localX=lx*co+lz*si,localZ=-lx*si+lz*co;playerPosition.set(nearest.x+localX*nearest.sx*.78,0,nearest.z+localZ*nearest.sz*.78);onFoot=true;velocity=0;toast("ON THE ICE — WASD TO WALK · E TO BOARD");document.querySelector("#objective").textContent="Explore the ice · return to the boat to board";return;}let t=nearestSeal(22,"swimming");if(t){toast("WILDLIFE SCANNED");document.querySelector("#objective").textContent="Wildlife sighted";}else toast("DRIVE CLOSER TO AN ICE FLOE TO GET OUT");}if(e.code==="Digit1")switchWeapon("rifle");if(e.code==="Digit2")switchWeapon("harpoon");if(e.code==="KeyG"&&selectedWeapon==="harpoon"){if(boatRole==="driver"&&!gunnerSeat)toast("PRESS V TO SWITCH TO THE GUNNER SEAT");else fireHarpoon();}if(e.code==="KeyR")beginTow();if(e.code==="KeyH")knifeHarvest();if(e.code==="KeyT")cycleWeather();if(e.code==="Escape"&&locked)document.exitPointerLock();});document.addEventListener("keyup",e=>keys[e.code]=false);
