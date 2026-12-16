@@ -450,6 +450,18 @@ const liveBullets=[];
 const bulletGeometry=new THREE.SphereGeometry(.035,6,5);
 const bulletMaterial=new THREE.MeshBasicMaterial({color:0xffd28a});
 const bulletSegment=new THREE.Vector3(),bulletToTarget=new THREE.Vector3(),bulletClosest=new THREE.Vector3();
+function scareSealsFromGunshot(origin){
+ const now=performance.now();
+ for(const seal of localSeals){
+  const u=seal.userData;
+  if(u.state!=="swimming"||!seal.visible)continue;
+  const d=Math.hypot(seal.position.x-origin.x,seal.position.z-origin.z);
+  if(d>65)continue;
+  u.scareX=origin.x;u.scareZ=origin.z;u.panicUntil=now+6500+Math.random()*4500;
+  u.panicSpeed=1.7+Math.random()*.45;
+ }
+}
+
 function applyBulletHit(chosen,chosenType,impactPoint){
  redHitSplat(chosen);
  if(chosenType==="seal"||chosenType==="sealHead"){
@@ -460,7 +472,7 @@ function applyBulletHit(chosen,chosenType,impactPoint){
    setSealState(seal.userData.id,"shot");net?.send({type:"action",action:"shoot",target:seal.userData.id});
    toast(headshot?"HEADSHOT — ONE HIT — HARPOON READY":"SECOND BODY HIT — SEAL DOWN — HARPOON READY");
   }else{
-   const u=seal.userData;u.hitFleeUntil=performance.now()+35000;u.woundedEscape=true;u.stamina=100;u.staminaMax=100;u.staminaDrain=0;u.diveMode="submerge";u.diveStart=performance.now();u.diveDuration=15000+Math.random()*20000;u.diveFromY=seal.position.y;u.nextDiveAt=u.diveStart+u.diveDuration;u.woundedDive=true;seal.visible=false;sealDiveSplash(seal.position.x,seal.position.z,1.15);
+   const u=seal.userData;u.hitFleeUntil=performance.now()+35000;u.woundedEscape=true;u.scareX=boat.position.x;u.scareZ=boat.position.z;u.panicUntil=performance.now()+15000+Math.random()*20000;u.panicSpeed=2.1;u.stamina=100;u.staminaMax=100;u.staminaDrain=0;u.diveMode="submerge";u.diveStart=performance.now();u.diveDuration=15000+Math.random()*20000;u.diveFromY=seal.position.y;u.nextDiveAt=u.diveStart+u.diveDuration;u.woundedDive=true;seal.visible=false;sealDiveSplash(seal.position.x,seal.position.z,1.15);
    toast("BODY HIT — SEAL FLEEING — HARPOON IT BEFORE IT DIVES");
   }
  }else{setWalrusState(chosen.userData.id,"shot");net?.send({type:"action",action:"shootWalrus",target:chosen.userData.id});toast("WALRUS DOWN — HIT CONFIRMED");}
@@ -515,6 +527,7 @@ function shootSeal(){
  const mesh=new THREE.Mesh(bulletGeometry,bulletMaterial);
  mesh.position.copy(origin);scene.add(mesh);
  liveBullets.push({mesh,position:origin.clone(),origin,velocity:direction.multiplyScalar(115),age:0});
+ scareSealsFromGunshot(origin);
  toast("SHOT FIRED — BULLET DROP ACTIVE");
 }
 function knifeHarvest(){harvestAtIce();}
@@ -653,12 +666,14 @@ function animate(t){
     continue;
    }
    if(u.state!=="swimming")continue;
-   const dx=boat.position.x-s.position.x,dz=boat.position.z-s.position.z,dist=Math.hypot(dx,dz),near=dist<34;
-   u.fleeBlend=(u.fleeBlend||0)+((near?1:0)-(u.fleeBlend||0))*Math.min(1,dt*1.8);
-   u.phase+=(Math.sin(t*.00013+u.phase)*.08)*dt;u.turn=(u.turn||0)+dt*(near?1.45:.18);
-   const away=Math.atan2(-dx,-dz),wander=u.phase+Math.sin(u.turn+u.phase)*.2;
-   const heading=near?away+Math.sin(u.turn*.7+u.phase)*.16:wander;
-   const woundedFlee=!!u.woundedEscape,stamina=u.stamina??100,staminaFactor=.48+(stamina/100)*.52,swim=u.speed*(1+u.fleeBlend*1.15)*(woundedFlee?1.22:1)*staminaFactor;
+   const dx=boat.position.x-s.position.x,dz=boat.position.z-s.position.z,dist=Math.hypot(dx,dz),near=dist<34,panic=t<(u.panicUntil||0);
+   const threatX=panic?(u.scareX??boat.position.x):boat.position.x,threatZ=panic?(u.scareZ??boat.position.z):boat.position.z,threatDx=threatX-s.position.x,threatDz=threatZ-s.position.z,threatDist=Math.hypot(threatDx,threatDz);
+   const fleeing=near||panic||!!u.woundedEscape;
+   u.fleeBlend=(u.fleeBlend||0)+((fleeing?1:0)-(u.fleeBlend||0))*Math.min(1,dt*1.8);
+   u.phase+=(Math.sin(t*.00013+u.phase)*.08)*dt;u.turn=(u.turn||0)+dt*(fleeing?1.45:.18);
+   const away=Math.atan2(-threatDx,-threatDz),wander=u.phase+Math.sin(u.turn+u.phase)*.2;
+   const heading=fleeing?away+Math.sin(u.turn*.7+u.phase)*.16:wander;
+   const woundedFlee=!!u.woundedEscape,stamina=u.stamina??100,staminaFactor=.48+(stamina/100)*.52,panicBoost=panic?(u.panicSpeed||1.7):1,swim=u.speed*(1+u.fleeBlend*1.15)*(woundedFlee?1.22:1)*panicBoost*staminaFactor;
    s.rotation.y=heading;s.rotation.z=Math.sin(t*.0011+u.phase)*.035;s.rotation.x=Math.cos(t*.0013+u.phase)*.018;
    if(!u.diveMode&&near&&dist<19&&t>(u.nextDiveAt||0)){
     u.diveMode="submerge";u.diveStart=t;u.diveDuration=2700+Math.random()*1700;u.diveFromY=s.position.y;u.nextDiveAt=t+9000+Math.random()*5000;
