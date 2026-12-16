@@ -305,6 +305,30 @@ function updateSky(dt,t){
 }
 const splashEffects=[];
 
+// A small, short-lived blood tint floats on the surface when a swimming seal is hit.
+function waterBloodSplat(x,z){
+ const group=new THREE.Group();
+ const shades=[0x8f1721,0xb32630,0x72131c];
+ for(let i=0;i<5;i++){
+  const radius=i===0?.115:.035+Math.random()*.035;
+  const stain=new THREE.Mesh(new THREE.CircleGeometry(radius,12),new THREE.MeshBasicMaterial({color:shades[i%shades.length],transparent:true,opacity:i===0?.42:.5,depthWrite:false,side:THREE.DoubleSide}));
+  stain.rotation.x=-Math.PI/2;
+  stain.position.set((Math.random()-.5)*.24,.002+i*.0005,(Math.random()-.5)*.24);
+  group.add(stain);
+ }
+ group.position.set(x,-.8,z);scene.add(group);
+ const startedAt=performance.now();
+ function fade(){
+  const age=(performance.now()-startedAt)/1000;
+  if(age>.95){scene.remove(group);group.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});return;}
+  group.position.y=-.8+oceanWave(x,z,performance.now())+.012;
+  group.scale.setScalar(1+age*.28);
+  group.children.forEach((o,i)=>{o.material.opacity=(i===0?.42:.5)*(1-age/.95);});
+  requestAnimationFrame(fade);
+ }
+ requestAnimationFrame(fade);
+}
+
 function redHitSplat(target){const origin=target.position.clone().add(new THREE.Vector3(0,.28,0));const group=new THREE.Group();const red=new THREE.MeshBasicMaterial({color:0xb51f2b,transparent:true,opacity:.9,side:THREE.DoubleSide});const darkRed=new THREE.MeshBasicMaterial({color:0x751622,transparent:true,opacity:.82,side:THREE.DoubleSide});for(let i=0;i<9;i++){const angle=i*Math.PI*2/9+(Math.random()-.5)*.35, length=.18+Math.random()*.24, dot=new THREE.Mesh(new THREE.CircleGeometry(.045+Math.random()*.035,7),i%3===0?darkRed:red);dot.position.set(Math.cos(angle)*length,Math.sin(angle)*length,.015);dot.rotation.z=angle;group.add(dot);}const center=new THREE.Mesh(new THREE.CircleGeometry(.09,10),darkRed);group.add(center);group.position.copy(origin);group.quaternion.copy(camera.quaternion);scene.add(group);const ring=new THREE.Mesh(new THREE.RingGeometry(.13,.2,18),new THREE.MeshBasicMaterial({color:0xd33b42,transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.position.copy(origin);ring.quaternion.copy(camera.quaternion);scene.add(ring);const startedAt=performance.now();function fade(){const age=(performance.now()-startedAt)/1000;if(age>.42){scene.remove(group,ring);group.traverse(o=>{if(o.material)o.material.dispose();if(o.geometry)o.geometry.dispose();});ring.material.dispose();ring.geometry.dispose();return;}group.scale.setScalar(1+age*.7);group.children.forEach(o=>o.material.opacity=Math.max(0,.9*(1-age/.42)));ring.scale.setScalar(1+age*2.8);ring.material.opacity=Math.max(0,.9*(1-age/.42));requestAnimationFrame(fade);}requestAnimationFrame(fade);}
 
 function sealDiveSplash(x,z,intensity=1){
@@ -465,6 +489,7 @@ function applyBulletHit(chosen,chosenType,impactPoint){
  redHitSplat(chosen);
  if(chosenType==="sealHead"||chosenType==="sealBody"){
   const seal=chosen,headshot=chosenType==="sealHead";
+  waterBloodSplat(seal.position.x,seal.position.z);
   seal.userData.health=headshot?0:Math.max(0,(seal.userData.health??2)-1);
   updateSealHealthBar(seal,headshot);
   if(headshot||seal.userData.health===0){
