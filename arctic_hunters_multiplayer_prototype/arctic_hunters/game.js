@@ -52,48 +52,6 @@ inletCut.moveTo(75,-39);inletCut.lineTo(89,-39);inletCut.lineTo(89,24);inletCut.
 beachShape.holes.push(inletCut);
 const beachMesh=new THREE.Mesh(new THREE.ShapeGeometry(beachShape,72),sandMat);
 beachMesh.rotation.x=-Math.PI/2;beachMesh.position.y=.12;beachMesh.receiveShadow=true;beachGroup.add(beachMesh);
-// Small Arctic coastal town set back from the continuous beach.
-const townMat=new THREE.MeshStandardMaterial({color:0x8b3f2d,roughness:.9});
-const blueTownMat=new THREE.MeshStandardMaterial({color:0x3f6672,roughness:.9});
-const paleTownMat=new THREE.MeshStandardMaterial({color:0xc5c0ad,roughness:.95});
-const roofMat=new THREE.MeshStandardMaterial({color:0x303a3d,roughness:.95});
-const trimMat=new THREE.MeshStandardMaterial({color:0xe3dfd1,roughness:.8});
-const roadMat=new THREE.MeshStandardMaterial({color:0x555653,roughness:1});
-const road=new THREE.Mesh(new THREE.PlaneGeometry(112,4),roadMat);
-road.rotation.x=-Math.PI/2;road.position.set(-91,.17,-42);beachGroup.add(road);
-// Raised tundra bank; the small settlement sits together at one end of the shore.
-const tundraBank=new THREE.Mesh(new THREE.BoxGeometry(128,3.8,24),new THREE.MeshStandardMaterial({color:0x625f52,roughness:1}));
-tundraBank.position.set(-91,1.75,-68);beachGroup.add(tundraBank);
-for(let i=0;i<7;i++){
- const x=-145+i*16+(i%2?2:-2),z=-65-(i%3)*3;
- const w=9+(i%3)*1.8,d=7+(i%2)*2;
- const wallMat=i%3===0?townMat:(i%3===1?blueTownMat:paleTownMat);
- const cabin=new THREE.Group();
- const body=new THREE.Mesh(new THREE.BoxGeometry(w,5.2,d),wallMat);body.position.y=2.8;cabin.add(body);
- const roof=new THREE.Mesh(new THREE.ConeGeometry(w*.78,3.3,4),roofMat);roof.rotation.y=Math.PI/4;roof.position.y=7;cabin.add(roof);
- const door=new THREE.Mesh(new THREE.BoxGeometry(1.35,2.8,.14),roofMat);door.position.set(0,1.55,d/2+.08);cabin.add(door);
- for(const side of [-1,1]){
-  const win=new THREE.Mesh(new THREE.BoxGeometry(1.65,1.35,.16),trimMat);win.position.set(side*w*.27,3.5,d/2+.09);cabin.add(win);
-  const pane=new THREE.Mesh(new THREE.BoxGeometry(1.25,1,.18),blueTownMat);pane.position.set(side*w*.27,3.5,d/2+.16);cabin.add(pane);
- }
- cabin.position.set(x,3.65,z);beachGroup.add(cabin);
-}
-for(let i=0;i<4;i++){
- const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,7,6),roofMat);
- pole.position.set(-142+i*22,7.1,-81);beachGroup.add(pole);
- const lamp=new THREE.Mesh(new THREE.SphereGeometry(.32,8,8),trimMat);lamp.position.set(-142+i*22,10.7,-81);beachGroup.add(lamp);
-}
-// More lived-in Arctic settlement details: varied cabin roofs, porches, chimneys and utility lines.
-const chimneyMat=new THREE.MeshStandardMaterial({color:0x514d47,roughness:.95});
-const woodMat=new THREE.MeshStandardMaterial({color:0x6c5744,roughness:.98});
-const windowGlowMat=new THREE.MeshStandardMaterial({color:0xf2d69a,emissive:0x6c4a20,emissiveIntensity:.24,roughness:.6});
-for(let i=0;i<7;i++){
- const x=-145+i*16+(i%2?2:-2),z=-65-(i%3)*3,w=9+(i%3)*1.8,d=7+(i%2)*2;
- const porch=new THREE.Mesh(new THREE.BoxGeometry(w*.82,.24,2.1),woodMat);porch.position.set(x,.45,z+d/2+1);beachGroup.add(porch);
- for(let p=-1;p<=1;p++){const post=new THREE.Mesh(new THREE.BoxGeometry(.16,1.6,.16),woodMat);post.position.set(x+p*w*.32,1.2,z+d/2+1.8);beachGroup.add(post);}
- const chimney=new THREE.Mesh(new THREE.BoxGeometry(1.1,2.2,1.1),chimneyMat);chimney.position.set(x+w*.28,9.1,z-1);beachGroup.add(chimney);
- for(let side of [-1,1]){const lit=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.12),windowGlowMat);lit.position.set(x+side*w*.27,3.5,z+d/2+.23);beachGroup.add(lit);}
-}
 // Main village boat landing: a single long pier with fenders and mooring posts.
 const dockWood=new THREE.MeshStandardMaterial({color:0x665344,roughness:.98});
 const dockMetal=new THREE.MeshStandardMaterial({color:0x3d4545,metalness:.45,roughness:.7});
