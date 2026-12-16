@@ -319,7 +319,34 @@ function animate(t){
   waterMat.color.setHSL(.53,.42,.205+Math.sin(t*.0004)*.012);
   for(const ice of iceFields){if(ice.group){ice.group.position.y=Math.sin(t*.00045+ice.phase)*.035;ice.group.rotation.z=Math.sin(t*.0003+ice.phase)*.003;ice.group.rotation.x=Math.cos(t*.00034+ice.phase)*.002;}}
   for(const w of localWalruses){const u=w.userData;if(u.state!=="swimming")continue;w.position.y=u.baseY+oceanWave(w.position.x,w.position.z,t)*.035+Math.sin(t*.0008+u.phase)*.018;w.rotation.z=Math.sin(t*.00065+u.phase)*.018;w.rotation.x=Math.cos(t*.00055+u.phase)*.012;u.head.rotation.x=Math.sin(t*.0007+u.phase)*.035;u.flippers.forEach((f,i)=>{f.rotation.z=Math.sin(t*.001+u.phase+i)*.035;});}
-  for(const s of localSeals){const u=s.userData;if(u.state!=="swimming")continue;const dx=boat.position.x-s.position.x,dz=boat.position.z-s.position.z,dist=Math.hypot(dx,dz),near=dist<27;u.fleeBlend=(u.fleeBlend||0)+((near?1:0)-(u.fleeBlend||0))*Math.min(1,dt*1.2);u.phase+=(Math.sin(t*.00013+u.phase)*.08)*dt;u.turn=(u.turn||0)+dt*(near?1.15:.18);const heading=u.phase+Math.sin(u.turn+u.phase)*.24+(near?Math.atan2(-dx,-dz)*.38:0);const swim=u.speed*(1+u.fleeBlend*2.2);s.position.x+=Math.sin(heading)*swim*dt;s.position.z+=Math.cos(heading)*swim*dt;s.position.y=-.15+oceanWave(s.position.x,s.position.z,t)*.12+Math.sin(t*.0016+u.phase)*.055;s.rotation.y=heading;s.rotation.z=Math.sin(t*.0011+u.phase)*.035;s.rotation.x=Math.cos(t*.0013+u.phase)*.018;if(!u.diveUntil&&Math.random()<.0008){u.diveUntil=t+2200+Math.random()*1800;u.diveStart=t;}if(u.diveUntil){const elapsed=t-u.diveStart;if(t<u.diveUntil){s.position.y=-.38-Math.sin(Math.min(1,elapsed/450)*Math.PI/2)*.65;s.visible=true;}else{u.diveUntil=0;s.position.y=-.15;}}}
+  for(const s of localSeals){
+   const u=s.userData;if(u.state!=="swimming")continue;
+   const dx=boat.position.x-s.position.x,dz=boat.position.z-s.position.z,dist=Math.hypot(dx,dz),near=dist<34;
+   u.fleeBlend=(u.fleeBlend||0)+((near?1:0)-(u.fleeBlend||0))*Math.min(1,dt*1.8);
+   u.phase+=(Math.sin(t*.00013+u.phase)*.08)*dt;u.turn=(u.turn||0)+dt*(near?1.45:.18);
+   const away=Math.atan2(-dx,-dz),wander=u.phase+Math.sin(u.turn+u.phase)*.2;
+   const heading=near?away+Math.sin(u.turn*.7+u.phase)*.16:wander;
+   const swim=u.speed*(1+u.fleeBlend*3.4);
+   s.rotation.y=heading;s.rotation.z=Math.sin(t*.0011+u.phase)*.035;s.rotation.x=Math.cos(t*.0013+u.phase)*.018;
+   if(!u.diveMode&&near&&dist<19&&t>(u.nextDiveAt||0)){
+    u.diveMode="submerge";u.diveStart=t;u.diveDuration=2700+Math.random()*1700;u.diveFromY=s.position.y;u.nextDiveAt=t+9000+Math.random()*5000;
+   }
+   if(u.diveMode==="submerge"){
+    const p=Math.min(1,(t-u.diveStart)/520);s.position.y=THREE.MathUtils.lerp(u.diveFromY??-.15,-1.45,p);
+    s.position.x+=Math.sin(heading)*swim*1.65*dt;s.position.z+=Math.cos(heading)*swim*1.65*dt;
+    if(p>=1){u.diveMode="underwater";u.underwaterAt=t;s.visible=false;}
+   }else if(u.diveMode==="underwater"){
+    s.position.x+=Math.sin(heading)*swim*1.45*dt;s.position.z+=Math.cos(heading)*swim*1.45*dt;
+    if(t-u.underwaterAt>u.diveDuration){u.diveMode="surface";u.surfaceStart=t;s.visible=true;s.position.y=-1.45;}
+   }else if(u.diveMode==="surface"){
+    const p=Math.min(1,(t-u.surfaceStart)/650);s.position.y=THREE.MathUtils.lerp(-1.45,-.15,p);
+    s.position.x+=Math.sin(heading)*swim*.9*dt;s.position.z+=Math.cos(heading)*swim*.9*dt;
+    if(p>=1){u.diveMode="";s.position.y=-.15;}
+   }else{
+    s.position.x+=Math.sin(heading)*swim*dt;s.position.z+=Math.cos(heading)*swim*dt;
+    s.position.y=-.15+oceanWave(s.position.x,s.position.z,t)*.12+Math.sin(t*.0016+u.phase)*.055;
+   }
+  }
   updateEngineSound();
   if(net&&t-lastSend>90){net.send({type:"state",name:document.querySelector("#callsign").value||"Explorer",x:boat.position.x,z:boat.position.z,rot:yaw,boat:selectedBoat,boatType:selectedBoat});lastSend=t;}
  }
