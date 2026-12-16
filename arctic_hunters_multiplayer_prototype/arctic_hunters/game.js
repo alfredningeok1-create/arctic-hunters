@@ -172,7 +172,7 @@ function makeWalrus(x,z,id){
 }
 for(let i=0;i<4;i++){const ice=iceFields[(i*19+11)%iceFields.length];makeWalrus(ice.x+(i%2?-.55:.55),ice.z+(i%3-.8)*.42,"walrus-"+i);}
 
-let yaw=0,pitch=0,boatHeading=0,started=false,locked=false,velocity=0,rudderAngle=0,lastSend=0,onFoot=false,gunnerSeat=false;const playerPosition=new THREE.Vector3(),keys={},toastEl=document.querySelector("#toast");
+let yaw=0,pitch=0,boatHeading=0,lookYaw=0,started=false,locked=false,velocity=0,rudderAngle=0,lastSend=0,onFoot=false,gunnerSeat=false;const playerPosition=new THREE.Vector3(),keys={},toastEl=document.querySelector("#toast");
 const weapon=new THREE.Group();const gunMat=new THREE.MeshStandardMaterial({color:0x26343a,metalness:.72,roughness:.32}),woodMat=new THREE.MeshStandardMaterial({color:0x71543a,roughness:.72});
 const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.78,16),gunMat);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.02,-.42);weapon.add(barrel);const muzzleBrake=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.12,12),gunMat);muzzleBrake.rotation.x=Math.PI/2;muzzleBrake.position.set(0,.02,-.84);weapon.add(muzzleBrake);const foregrip=new THREE.Mesh(new THREE.BoxGeometry(.12,.13,.22),woodMat);foregrip.position.set(0,-.09,-.37);weapon.add(foregrip);const magazine=new THREE.Mesh(new THREE.BoxGeometry(.11,.22,.16),gunMat);magazine.position.set(0,-.18,-.1);weapon.add(magazine);const triggerGuard=new THREE.Mesh(new THREE.TorusGeometry(.065,.012,6,14),gunMat);triggerGuard.position.set(0,-.12,.01);weapon.add(triggerGuard);const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.18,8),gunMat);bolt.rotation.z=Math.PI/2;bolt.position.set(.1,.025,-.1);weapon.add(bolt);
 const receiver=new THREE.Mesh(new THREE.BoxGeometry(.16,.15,.32),gunMat);receiver.position.set(0,-.025,-.12);weapon.add(receiver);
@@ -180,6 +180,8 @@ const stock=new THREE.Mesh(new THREE.BoxGeometry(.13,.13,.36),woodMat);stock.pos
 const sight=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,.16),gunMat);sight.position.set(0,.11,-.27);weapon.add(sight);
 const scopeTube=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.38,16),new THREE.MeshStandardMaterial({color:0x17252b,metalness:.85,roughness:.22}));scopeTube.rotation.x=Math.PI/2;scopeTube.position.set(0,.16,-.34);weapon.add(scopeTube);const scopeLens=new THREE.Mesh(new THREE.CircleGeometry(.066,20),new THREE.MeshStandardMaterial({color:0x6f9da2,metalness:.55,roughness:.12,transparent:true,opacity:.72}));scopeLens.position.set(0,.16,-.535);weapon.add(scopeLens);weapon.position.set(.42,-.34,-.58);camera.add(weapon);scene.add(camera);let aiming=false;
 const muzzle=new THREE.PointLight(0xffc36b,0,5);muzzle.position.set(0,.02,-.84);weapon.add(muzzle);
+document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===renderer.domElement;});
+document.addEventListener("mousemove",e=>{if(!started||!locked)return;const sensitivity=.0024;lookYaw-=e.movementX*sensitivity;pitch=Math.max(-1.25,Math.min(1.15,pitch-e.movementY*sensitivity));if(boatRole==="passenger")passengerViewYaw=lookYaw;});
 let audioCtx=null,engineOsc=null,engineGain=null,engineRumble=null,engineRumbleGain=null,iceNoise=null,iceFilter=null,iceGain=null,iceLfo=null,iceLfoGain=null;
 function initAudio(){if(audioCtx){audioCtx.resume();return;}audioCtx=new (window.AudioContext||window.webkitAudioContext)();engineOsc=audioCtx.createOscillator();engineOsc.type="sawtooth";engineOsc.frequency.value=48;engineGain=audioCtx.createGain();engineGain.gain.value=.0001;engineOsc.connect(engineGain).connect(audioCtx.destination);engineOsc.start();engineRumble=audioCtx.createOscillator();engineRumble.type="triangle";engineRumble.frequency.value=26;engineRumbleGain=audioCtx.createGain();engineRumbleGain.gain.value=.0001;engineRumble.connect(engineRumbleGain).connect(audioCtx.destination);engineRumble.start();scheduleSealCall();const buffer=audioCtx.createBuffer(1,audioCtx.sampleRate*2,audioCtx.sampleRate),samples=buffer.getChannelData(0);for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*(.35+Math.random()*.65);iceNoise=audioCtx.createBufferSource();iceNoise.buffer=buffer;iceNoise.loop=true;iceFilter=audioCtx.createBiquadFilter();iceFilter.type="bandpass";iceFilter.frequency.value=850;iceFilter.Q.value=.7;iceGain=audioCtx.createGain();iceGain.gain.value=.0001;iceNoise.connect(iceFilter).connect(iceGain).connect(audioCtx.destination);iceNoise.start();iceLfo=audioCtx.createOscillator();iceLfo.type="sine";iceLfo.frequency.value=3.2;iceLfoGain=audioCtx.createGain();iceLfoGain.gain.value=230;iceLfo.connect(iceLfoGain).connect(iceFilter.frequency);iceLfo.start();audioCtx.resume();}
 
@@ -340,7 +342,7 @@ function connect(){
   if(m.type==="welcome"){myId=m.id;roomId=m.roomId;roomJoined=true;document.querySelector("#serverStatus").textContent=m.created?"YOUR SERVER IS READY":"JOINED SERVER";applySnapshot(m.snapshot);}
   if(m.type==="snapshot")applySnapshot(m);if(m.type==="serverList"){serverList=m.servers||[];renderServerList();}
   if(m.type==="playerState"||m.type==="join"){const p=m.player;if(p.id!==myId){const ix=lobbyPlayers.findIndex(x=>x.id===p.id);if(ix<0)lobbyPlayers.push(p);else lobbyPlayers[ix]=p;updateOther(p);renderLobby();}}
-  if(m.type==="boardResult"){if(m.ok){boatRole=m.role;joinedBoatId=m.boatId;passengerViewYaw=0;gunnerSeat=false;toast(boatRole==="passenger"?"PASSENGER SEAT RESERVED":"YOUR BOAT IS READY");}else{toast(m.reason||"Could not join that boat");started=false;document.querySelector("#intro").classList.remove("hidden");document.querySelector("#hud").classList.add("hidden");}}
+  if(m.type==="boardResult"){if(m.ok){boatRole=m.role;joinedBoatId=m.boatId;passengerViewYaw=0;lookYaw=0;gunnerSeat=false;toast(boatRole==="passenger"?"PASSENGER SEAT RESERVED":"YOUR BOAT IS READY");}else{toast(m.reason||"Could not join that boat");started=false;document.querySelector("#intro").classList.remove("hidden");document.querySelector("#hud").classList.add("hidden");}}
   if(m.type==="leave"){lobbyPlayers=lobbyPlayers.filter(p=>p.id!==m.id);let b=otherBoats.get(m.id);if(b){scene.remove(b.group);otherBoats.delete(m.id);}renderLobby();}
   if(m.type==="sealUpdate")setSealState(m.seal.id,m.seal.state);
   if(m.type==="walrusUpdate")setWalrusState(m.walrus.id,m.walrus.state);
@@ -348,7 +350,7 @@ function connect(){
   if(m.type==="roomError"){toast(m.reason);document.querySelector("#serverStatus").textContent=m.reason;started=false;document.querySelector("#intro").classList.remove("hidden");document.querySelector("#hud").classList.add("hidden");}if(m.type==="full")toast("SERVER FULL — 15 PLAYERS");
  });
  function applySnapshot(s){
-  lobbyPlayers=s.players||[];lobbyPlayers.forEach(p=>{if(p.id!==myId)updateOther(p);});if(boatRole==="passenger"&&joinedBoatId){const owner=lobbyPlayers.find(p=>p.id===joinedBoatId);if(owner){boat.position.set(owner.x,-.3,owner.z);boat.rotation.y=owner.rot||0;yaw=(owner.rot||0)+passengerViewYaw;}}
+  lobbyPlayers=s.players||[];lobbyPlayers.forEach(p=>{if(p.id!==myId)updateOther(p);});if(boatRole==="passenger"&&joinedBoatId){const owner=lobbyPlayers.find(p=>p.id===joinedBoatId);if(owner){boat.position.set(owner.x,-.3,owner.z);boat.rotation.y=owner.rot||0;yaw=(owner.rot||0)+passengerViewYaw;lookYaw=passengerViewYaw;}}
   (s.seals||[]).forEach(s=>setSealState(s.id,s.state));(s.walruses||[]).forEach(w=>setWalrusState(w.id,w.state));
   document.querySelector("#crew").textContent=lobbyPlayers.length+" / 15";renderLobby();
  }
@@ -508,7 +510,7 @@ function animate(t){
    const owner=lobbyPlayers.find(p=>p.id===joinedBoatId);
    if(owner){boat.position.set(owner.x,-.3+oceanWave(owner.x,owner.z,t)*.035,owner.z);boat.rotation.y=owner.rot||0;}
    const seatEye=boat.localToWorld(new THREE.Vector3(.48,1.42,-1.68));
-   camera.position.copy(seatEye);camera.rotation.order="YXZ";camera.rotation.set(pitch,yaw,boat.rotation.z*.65);
+   camera.position.copy(seatEye);camera.rotation.order="YXZ";camera.rotation.set(pitch,boatHeading+lookYaw,boat.rotation.z*.65);
    camera.fov=aiming?24:68;camera.updateProjectionMatrix();weapon.visible=selectedWeapon==="rifle"&&!aiming;boat.visible=!aiming;
   }else if(onFoot){
    const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0),speed=4.1;
@@ -516,7 +518,7 @@ function animate(t){
    function playerOnIce(x,z){for(const ice of iceFields){const ox=x-ice.x,oz=z-ice.z,co=Math.cos(ice.rotation||0),si=Math.sin(ice.rotation||0),ix=ox*co+oz*si,iz=-ox*si+oz*co,rx=ice.sx*.91,rz=ice.sz*.91;if((ix*ix)/(rx*rx)+(iz*iz)/(rz*rz)<1)return true;}return false;}
    if(playerOnIce(nx,nz)){playerPosition.x=nx;playerPosition.z=nz;}
    camera.position.set(playerPosition.x,1.72+oceanWave(playerPosition.x,playerPosition.z,t)*.025,playerPosition.z);
-   camera.rotation.order="YXZ";camera.rotation.set(pitch,yaw,0);camera.fov=68;camera.updateProjectionMatrix();weapon.visible=selectedWeapon==="rifle";boat.visible=true;
+   camera.rotation.order="YXZ";camera.rotation.set(pitch,boatHeading+lookYaw,0);camera.fov=68;camera.updateProjectionMatrix();weapon.visible=selectedWeapon==="rifle";boat.visible=true;
   }else{
   const throttle=gunnerSeat?0:(keys.KeyW?1:0)-(keys.KeyS?1:0),rudder=gunnerSeat?0:(keys.KeyD?1:0)-(keys.KeyA?1:0);
   // Outboard handling: throttle builds momentum, neutral coasts, and reverse has less thrust.
@@ -586,10 +588,10 @@ function animate(t){
   if(blocked)velocity*=.86;
   // Sample the moving sea around the hull so bow/stern and port/starboard rise independently.
   const wave=oceanWave(boat.position.x,boat.position.z,t);
-  const bowWave=oceanWave(boat.position.x-Math.sin(yaw)*2.65,boat.position.z-Math.cos(yaw)*2.65,t);
-  const sternWave=oceanWave(boat.position.x+Math.sin(yaw)*2.35,boat.position.z+Math.cos(yaw)*2.35,t);
-  const portWave=oceanWave(boat.position.x-Math.cos(yaw)*1.05,boat.position.z+Math.sin(yaw)*1.05,t);
-  const starboardWave=oceanWave(boat.position.x+Math.cos(yaw)*1.05,boat.position.z-Math.sin(yaw)*1.05,t);
+  const bowWave=oceanWave(boat.position.x-Math.sin(boatHeading)*2.65,boat.position.z-Math.cos(boatHeading)*2.65,t);
+  const sternWave=oceanWave(boat.position.x+Math.sin(boatHeading)*2.35,boat.position.z+Math.cos(boatHeading)*2.35,t);
+  const portWave=oceanWave(boat.position.x-Math.cos(boatHeading)*1.05,boat.position.z+Math.sin(boatHeading)*1.05,t);
+  const starboardWave=oceanWave(boat.position.x+Math.cos(boatHeading)*1.05,boat.position.z-Math.sin(boatHeading)*1.05,t);
   const heave=(wave*.58+(bowWave+sternWave)*.21)*.78;
   const targetY=-.3+heave;
   boat.position.y+=(targetY-boat.position.y)*Math.min(1,dt*2.05);
@@ -603,7 +605,7 @@ function animate(t){
   // Low seated first-person view from aft of the bow, with the boat itself visible.
   const localEye=gunnerSeat?new THREE.Vector3(.52,1.42,-1.68):new THREE.Vector3(0,aiming?1.82:1.48,1.05);const eye=boat.localToWorld(localEye);
   camera.position.copy(eye);camera.position.y+=Math.sin(t*.0019)*.025;
-  camera.rotation.order="YXZ";camera.rotation.set(pitch+boat.rotation.x*.18,yaw,boat.rotation.z*.65+Math.sin(t*.0013)*.002);
+  camera.rotation.order="YXZ";camera.rotation.set(pitch+boat.rotation.x*.18,boatHeading+lookYaw,boat.rotation.z*.65+Math.sin(t*.0013)*.002);
   camera.fov=aiming?24:68;camera.updateProjectionMatrix();weapon.visible=selectedWeapon==="rifle"&&!aiming;boat.visible=!aiming;
 
   }
