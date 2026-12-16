@@ -84,17 +84,20 @@ function makeBoat(kind="lund",color=null){
   const innerLip=new THREE.Mesh(new THREE.BoxGeometry(.055,.045,4.95),hullMat);
   innerLip.position.set(side*.99,.52,.02);g.add(innerLip);
  }
- // Broad raised bow locker / splash box, leaving room ahead for the shooter.
- const locker=new THREE.Mesh(new THREE.BoxGeometry(1.92,.68,.66),woodMat);
- locker.position.set(0,.83,-1.92);locker.castShadow=true;locker.receiveShadow=true;g.add(locker);
- const lockerFace=new THREE.Mesh(new THREE.BoxGeometry(1.58,.35,.025),darkMat);
- lockerFace.position.set(0,.79,-1.575);g.add(lockerFace);
- const lockerRim=new THREE.Mesh(new THREE.BoxGeometry(1.98,.075,.72),trimMat);
- lockerRim.position.set(0,1.205,-1.92);g.add(lockerRim);
- const lockerLid=new THREE.Mesh(new THREE.BoxGeometry(1.9,.09,.72),woodMat);
- lockerLid.position.set(0,1.255,-1.92);lockerLid.rotation.x=-.035;g.add(lockerLid);
- for(const x of [-.62,.62]){const hinge=new THREE.Mesh(new THREE.BoxGeometry(.13,.045,.055),darkMat);hinge.position.set(x,1.31,-2.12);g.add(hinge);}
- const latch=new THREE.Mesh(new THREE.BoxGeometry(.12,.07,.035),trimMat);latch.position.set(0,1.31,-1.55);g.add(latch);
+ // Wide two-person bench across the forward cockpit, with a padded backrest.
+ const frontBench=new THREE.Mesh(new THREE.BoxGeometry(1.94,.18,.58),seatMat);
+ frontBench.position.set(0,.72,-1.72);frontBench.castShadow=true;g.add(frontBench);
+ const frontBenchCushion=new THREE.Mesh(new THREE.BoxGeometry(1.88,.075,.54),new THREE.MeshStandardMaterial({color:0x454e50,roughness:.96}));
+ frontBenchCushion.position.set(0,.845,-1.72);g.add(frontBenchCushion);
+ const frontBenchBack=new THREE.Mesh(new THREE.BoxGeometry(1.94,.52,.14),seatMat);
+ frontBenchBack.position.set(0,1.02,-1.43);frontBenchBack.castShadow=true;g.add(frontBenchBack);
+ const frontBenchBackPad=new THREE.Mesh(new THREE.BoxGeometry(1.86,.43,.055),new THREE.MeshStandardMaterial({color:0x454e50,roughness:.96}));
+ frontBenchBackPad.position.set(0,1.03,-1.345);g.add(frontBenchBackPad);
+ const frontBenchBase=new THREE.Mesh(new THREE.BoxGeometry(1.72,.2,.46),darkMat);
+ frontBenchBase.position.set(0,.57,-1.72);g.add(frontBenchBase);
+ // Two subtle seat divisions show the side-by-side passenger positions.
+ const seatSeam=new THREE.Mesh(new THREE.BoxGeometry(.025,.018,.48),trimMat);
+ seatSeam.position.set(0,.89,-1.72);g.add(seatSeam);
  // Rear driver position with padded seat and backrest, behind the passenger area.
  const driverBase=new THREE.Mesh(new THREE.BoxGeometry(.88,.16,.62),seatMat);
  driverBase.position.set(-.12,.73,1.45);g.add(driverBase);
