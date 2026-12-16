@@ -532,8 +532,8 @@ function animate(t){
   // The tiller has a little weight and lag; steering authority grows with water speed.
   rudderAngle+=(rudder-rudderAngle)*Math.min(1,dt*(rudder===0?1.45:2.35));
   const steeringGrip=.035+speedFactor*.78;
-  yaw-=rudderAngle*dt*steeringGrip*(velocity<-.12?-.72:1);
-  const moveX=-Math.sin(yaw)*velocity*dt,moveZ=-Math.cos(yaw)*velocity*dt;
+  boatHeading-=rudderAngle*dt*steeringGrip*(velocity<-.12?-.72:1);
+  const moveX=-Math.sin(boatHeading)*velocity*dt,moveZ=-Math.cos(boatHeading)*velocity*dt;
   // Collision uses the boat's real hull outline, not a large safety bubble.
   // This keeps narrow open-water leads between separate floes navigable.
   const hullSamples=[
@@ -569,13 +569,13 @@ function animate(t){
   }
   const nextX=boat.position.x+moveX,nextZ=boat.position.z+moveZ;
   let blocked=false;
-  if(moveIsClear(boat.position.x,boat.position.z,nextX,nextZ,yaw)){
+  if(moveIsClear(boat.position.x,boat.position.z,nextX,nextZ,boatHeading)){
    boat.position.x=nextX;boat.position.z=nextZ;
   }else{
    blocked=true;
    // Resolve each axis separately so the boat can skim an ice edge or steer through a lead.
-   const canX=moveIsClear(boat.position.x,boat.position.z,nextX,boat.position.z,yaw);
-   const canZ=moveIsClear(boat.position.x,boat.position.z,boat.position.x,nextZ,yaw);
+   const canX=moveIsClear(boat.position.x,boat.position.z,nextX,boat.position.z,boatHeading);
+   const canZ=moveIsClear(boat.position.x,boat.position.z,boat.position.x,nextZ,boatHeading);
    if(canX&&canZ){
     if(Math.abs(moveX)>Math.abs(moveZ))boat.position.x=nextX;
     else boat.position.z=nextZ;
@@ -660,7 +660,7 @@ function animate(t){
    }
   }
   updateEngineSound();
-  if(net&&t-lastSend>90){net.send({type:"state",name:document.querySelector("#callsign").value||"Explorer",x:boat.position.x,z:boat.position.z,rot:boatRole==="passenger"?passengerViewYaw:yaw,boat:selectedBoat,boatType:selectedBoat});lastSend=t;}
+  if(net&&t-lastSend>90){net.send({type:"state",name:document.querySelector("#callsign").value||"Explorer",x:boat.position.x,z:boat.position.z,rot:boatRole==="passenger"?passengerViewYaw:boatHeading,boat:selectedBoat,boatType:selectedBoat});lastSend=t;}
  }
  renderer.render(scene,camera);
 }
