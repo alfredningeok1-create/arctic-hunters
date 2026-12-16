@@ -21,3 +21,7 @@ header{position:fixed;z-index:4;top:22px;left:28px;right:28px;display:flex;justi
 .stats{padding:12px 15px;background:rgba(5,24,33,.48);border:1px solid rgba(199,226,223,.18);backdrop-filter:blur(6px)}
 .objective{padding:12px 15px;background:rgba(5,24,33,.42);border:1px solid rgba(199,226,223,.16)}
 @media(max-width:650px){.boat-options{grid-template-columns:1fr 1fr}.stats{padding:9px;gap:10px}.objective{margin-top:8px}}
+
+
+/* Wildlife target health indicator */
+#sealHealth{position:fixed;right:28px;top:145px;width:min(270px,42vw);padding:11px 13px;background:rgba(5,24,33,.82);border:1px solid rgba(199,226,223,.32);backdrop-filter:blur(7px);z-index:4;font-family:"DM Mono",monospace;color:#e5f1ed}#sealHealth .seal-health-head{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:10px;letter-spacing:.8px}#sealHealthName{color:#a6e2d8}#sealHealthText{font-size:9px;color:#f1e4c8}#sealHealth .seal-health-track{height:8px;margin:9px 0 6px;background:#253d43;border:1px solid #71878a;overflow:hidden}#sealHealthFill{display:block;height:100%;width:100%;background:linear-gradient(90deg,#d5b65c,#a6e2d8);transition:width .22s ease}#sealHealth[data-state="down"] #sealHealthFill{background:#7c9994}#sealHealth small{font-size:8px;letter-spacing:1px;color:#a8c0c1}@media(max-width:650px){#sealHealth{right:14px;top:164px;width:210px;padding:9px}}
