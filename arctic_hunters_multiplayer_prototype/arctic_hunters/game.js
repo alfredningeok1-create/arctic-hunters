@@ -452,8 +452,8 @@ const bulletMaterial=new THREE.MeshBasicMaterial({color:0xffd28a});
 const bulletSegment=new THREE.Vector3(),bulletToTarget=new THREE.Vector3(),bulletClosest=new THREE.Vector3();
 function applyBulletHit(chosen,chosenType,impactPoint){
  redHitSplat(chosen);
- if(chosenType==="seal"){
-  const seal=chosen,headCenter=seal.userData.head.getWorldPosition(new THREE.Vector3()),headshot=impactPoint.distanceTo(headCenter)<.43;
+ if(chosenType==="seal"||chosenType==="sealHead"){
+  const seal=chosen,headshot=chosenType==="sealHead";
   seal.userData.health=headshot?0:Math.max(0,(seal.userData.health??2)-1);
   updateSealHealthBar(seal,headshot);
   if(headshot||seal.userData.health===0){
@@ -472,16 +472,32 @@ function updateBulletProjectiles(dt){
   bulletSegment.subVectors(b.position,previous);
   const segmentLengthSq=bulletSegment.lengthSq();
   let chosen=null,chosenType="",best=Infinity,impact=null;
-  const check=(obj,type,radius)=>{
+  // Closest point on this frame's bullet segment, measured against a WORLD-space
+  // center. Keep the center intact: mutating it caused underwater seal misses.
+  const checkSphere=(obj,type,center,radius)=>{
    if(!obj.visible||obj.userData.state!=="swimming")return;
-   obj.getWorldPosition(bulletToTarget);
-   const t=segmentLengthSq>0?THREE.MathUtils.clamp(bulletToTarget.sub(previous).dot(bulletSegment)/segmentLengthSq,0,1):0;
-   bulletClosest.copy(previous).addScaledVector(bulletSegment,t);
-   const dSq=bulletClosest.distanceToSquared(bulletToTarget);
-   if(dSq<radius*radius&&t<best){best=t;chosen=obj;chosenType=type;impact=bulletClosest.clone();}
+   const along=segmentLengthSq>0?THREE.MathUtils.clamp(center.clone().sub(previous).dot(bulletSegment)/segmentLengthSq,0,1):0;
+   const closest=previous.clone().addScaledVector(bulletSegment,along);
+   if(closest.distanceToSquared(center)<=radius*radius&&along<best){
+    best=along;chosen=obj;chosenType=type;impact=closest;
+   }
   };
-  for(const seal of localSeals)check(seal,"seal",.82);
-  for(const walrus of localWalruses)check(walrus,"walrus",1.05);
+  for(const seal of localSeals){
+   if(!seal.visible||seal.userData.state!=="swimming")continue;
+   seal.updateWorldMatrix(true,true);
+   const scale=seal.getWorldScale(new THREE.Vector3()).x;
+   const headCenter=seal.userData.head.getWorldPosition(new THREE.Vector3());
+   // Head collision is separate and checked first so the larger submerged-body
+   // hit volume cannot turn a clear head hit into a body hit.
+   checkSphere(seal,"sealHead",headCenter,.43*scale);
+   const body=seal.userData.submergedParts?.find(part=>part.geometry?.type==="SphereGeometry"&&part.geometry.parameters?.radius===.78);
+   const bodyCenter=body?body.getWorldPosition(new THREE.Vector3()):seal.getWorldPosition(new THREE.Vector3());
+   checkSphere(seal,"seal",bodyCenter,.78*scale);
+  }
+  for(const walrus of localWalruses){
+   const center=walrus.getWorldPosition(new THREE.Vector3());
+   checkSphere(walrus,"walrus",center,1.05);
+  }
   if(chosen){scene.remove(b.mesh);liveBullets.splice(i,1);applyBulletHit(chosen,chosenType,impact);continue;}
   if(b.position.y<-.8||b.age>3.2||b.position.distanceToSquared(b.origin)>62500){
    const rayDirection=b.velocity.clone().normalize();
