@@ -73,7 +73,31 @@ let sealCallTimer=null;
 function playSealCall(){if(!audioCtx||!started)return;const now=audioCtx.currentTime,duration=.45+Math.random()*.5,base=125+Math.random()*90,osc=audioCtx.createOscillator(),harm=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain(),vib=audioCtx.createOscillator(),vibGain=audioCtx.createGain();osc.type="sawtooth";harm.type="sine";osc.frequency.setValueAtTime(base,now);osc.frequency.exponentialRampToValueAtTime(base*.72,now+duration);harm.frequency.setValueAtTime(base*.5,now);harm.frequency.exponentialRampToValueAtTime(base*.42,now+duration);vib.frequency.value=6;vibGain.gain.value=base*.025;vib.connect(vibGain).connect(osc.frequency);filter.type="lowpass";filter.frequency.value=700;gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.025,now+.07);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);osc.connect(filter);harm.connect(filter);filter.connect(gain).connect(audioCtx.destination);osc.start(now);harm.start(now);vib.start(now);osc.stop(now+duration+.02);harm.stop(now+duration+.02);vib.stop(now+duration+.02);}
 function scheduleSealCall(){if(sealCallTimer)clearTimeout(sealCallTimer);sealCallTimer=setTimeout(()=>{if(!started||!audioCtx)return;let nearest=1e6;for(const s of localSeals){if(s.visible&&s.userData.state==="swimming")nearest=Math.min(nearest,s.position.distanceTo(camera.position));}if(nearest<105)playSealCall();scheduleSealCall();},5000+Math.random()*6500);}
 
-function soundShot(){if(!audioCtx)return;const now=audioCtx.currentTime,osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),noiseBuffer=audioCtx.createBuffer(1,Math.floor(audioCtx.sampleRate*.24),audioCtx.sampleRate),data=noiseBuffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/data.length,2);const noise=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),noiseGain=audioCtx.createGain();osc.type="triangle";osc.frequency.setValueAtTime(105,now);osc.frequency.exponentialRampToValueAtTime(38,now+.19);gain.gain.setValueAtTime(.32,now);gain.gain.exponentialRampToValueAtTime(.001,now+.24);noise.buffer=noiseBuffer;filter.type="lowpass";filter.frequency.value=2100;noiseGain.gain.setValueAtTime(.2,now);noiseGain.gain.exponentialRampToValueAtTime(.001,now+.16);osc.connect(gain).connect(audioCtx.destination);noise.connect(filter).connect(noiseGain).connect(audioCtx.destination);osc.start(now);osc.stop(now+.25);noise.start(now);}
+function soundShot(){
+ if(!audioCtx)return;
+ const now=audioCtx.currentTime,ctx=audioCtx,sampleRate=ctx.sampleRate;
+ // Layered, synthesized bolt-action report: sharp muzzle crack, low-frequency body thump,
+ // short outdoor tail and a subtle mechanical action sound.
+ const makeNoise=(duration,decayPower)=>{const buffer=ctx.createBuffer(1,Math.floor(sampleRate*duration),sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++){const p=i/data.length;data[i]=(Math.random()*2-1)*Math.pow(1-p,decayPower);}return buffer;};
+ const crack=ctx.createBufferSource(),crackFilter=ctx.createBiquadFilter(),crackGain=ctx.createGain();
+ crack.buffer=makeNoise(.19,3.8);crackFilter.type="highpass";crackFilter.frequency.setValueAtTime(950,now);crackFilter.frequency.exponentialRampToValueAtTime(260,now+.12);
+ crackGain.gain.setValueAtTime(.0001,now);crackGain.gain.exponentialRampToValueAtTime(.78,now+.003);crackGain.gain.exponentialRampToValueAtTime(.0001,now+.19);
+ crack.connect(crackFilter).connect(crackGain).connect(ctx.destination);crack.start(now);
+ const thump=ctx.createOscillator(),thumpGain=ctx.createGain(),thumpFilter=ctx.createBiquadFilter();
+ thump.type="sine";thump.frequency.setValueAtTime(92,now);thump.frequency.exponentialRampToValueAtTime(34,now+.16);thumpFilter.type="lowpass";thumpFilter.frequency.value=180;
+ thumpGain.gain.setValueAtTime(.0001,now);thumpGain.gain.exponentialRampToValueAtTime(.52,now+.006);thumpGain.gain.exponentialRampToValueAtTime(.0001,now+.22);
+ thump.connect(thumpFilter).connect(thumpGain).connect(ctx.destination);thump.start(now);thump.stop(now+.23);
+ const tail=ctx.createBufferSource(),tailFilter=ctx.createBiquadFilter(),tailGain=ctx.createGain(),delay=ctx.createDelay(.35),feedback=ctx.createGain(),wet=ctx.createGain();
+ tail.buffer=makeNoise(.34,1.7);tailFilter.type="bandpass";tailFilter.frequency.value=680;tailFilter.Q.value=.55;
+ tailGain.gain.setValueAtTime(.0001,now);tailGain.gain.linearRampToValueAtTime(.13,now+.025);tailGain.gain.exponentialRampToValueAtTime(.0001,now+.34);
+ delay.delayTime.value=.115;feedback.gain.value=.16;wet.gain.value=.22;
+ tail.connect(tailFilter).connect(tailGain).connect(ctx.destination);tailFilter.connect(delay);delay.connect(wet).connect(ctx.destination);delay.connect(feedback).connect(delay);tail.start(now+.018);
+ // Mechanical bolt lift / slide / lock sound follows the report.
+ const boltNoise=ctx.createBufferSource(),boltFilter=ctx.createBiquadFilter(),boltGain=ctx.createGain();
+ boltNoise.buffer=makeNoise(.11,2.2);boltFilter.type="bandpass";boltFilter.frequency.setValueAtTime(1450,now+.27);boltFilter.frequency.exponentialRampToValueAtTime(620,now+.38);boltFilter.Q.value=1.2;
+ boltGain.gain.setValueAtTime(.0001,now);boltGain.gain.setValueAtTime(.0001,now+.265);boltGain.gain.exponentialRampToValueAtTime(.12,now+.285);boltGain.gain.exponentialRampToValueAtTime(.0001,now+.39);
+ boltNoise.connect(boltFilter).connect(boltGain).connect(ctx.destination);boltNoise.start(now+.27);
+}
 function updateEngineSound(){if(!audioCtx)return;const power=Math.min(1,Math.abs(velocity)/8);engineOsc.frequency.setTargetAtTime(38+power*92,audioCtx.currentTime,.12);engineGain.gain.setTargetAtTime(.009+power*.028,audioCtx.currentTime,.18);engineRumble.frequency.setTargetAtTime(24+power*18,audioCtx.currentTime,.2);engineRumbleGain.gain.setTargetAtTime(.006+power*.022,audioCtx.currentTime,.22);let nearest=1e6;for(const ice of iceFields){const d=Math.hypot(boat.position.x-ice.x,boat.position.z-ice.z)-ice.radius;if(d<nearest)nearest=d;}const scrape=power>0.04&&nearest<3.8?Math.max(0,1-nearest/3.8)*Math.min(1,power*2):0;iceGain.gain.setTargetAtTime(scrape*.075,audioCtx.currentTime,.08);iceFilter.frequency.setTargetAtTime(500+scrape*1250+power*180,audioCtx.currentTime,.09);iceLfo.frequency.setTargetAtTime(2.5+scrape*9,audioCtx.currentTime,.12);}
 
 const weatherTypes=["CLEAR","SNOW","RAIN","ARCTIC FOG","STORM"];let weatherIndex=0;
