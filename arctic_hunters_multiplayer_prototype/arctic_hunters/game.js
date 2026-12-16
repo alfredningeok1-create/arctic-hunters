@@ -532,7 +532,7 @@ function animate(t){
   // The tiller has a little weight and lag; steering authority grows with water speed.
   rudderAngle+=(rudder-rudderAngle)*Math.min(1,dt*(rudder===0?1.45:2.35));
   const steeringGrip=.035+speedFactor*.78;
-  yaw+=rudderAngle*dt*steeringGrip*(velocity<-.12?-.72:1);
+  yaw-=rudderAngle*dt*steeringGrip*(velocity<-.12?-.72:1);
   const moveX=-Math.sin(yaw)*velocity*dt,moveZ=-Math.cos(yaw)*velocity*dt;
   // Collision uses the boat's real hull outline, not a large safety bubble.
   // This keeps narrow open-water leads between separate floes navigable.
