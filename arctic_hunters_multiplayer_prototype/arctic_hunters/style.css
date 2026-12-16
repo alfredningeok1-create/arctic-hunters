@@ -47,3 +47,7 @@ header{position:fixed;z-index:4;top:22px;left:28px;right:28px;display:flex;justi
 .scope-reticle .v1{left:32%}.scope-reticle .v2{left:41%}.scope-reticle .v3{left:59%}.scope-reticle .v4{left:68%}
 .scope-reticle .small-h{height:1px;width:5%;left:50%;transform:translateX(-50%)}
 .scope-reticle .h1{top:32%}.scope-reticle .h2{top:41%}.scope-reticle .h3{top:59%}.scope-reticle .h4{top:68%}
+
+/* Keep the view inside the scope clear: no white disc behind the reticle. */
+#scopeOverlay .scope-ring{background:transparent!important;box-shadow:none!important;}
+#scopeOverlay .scope-reticle{background:transparent!important;}
