@@ -316,7 +316,13 @@ function updateEffects(dt,t){const p=weatherGeo.attributes.position;for(let i=0;
 function toast(s){toastEl.textContent=s;toastEl.classList.add("show");setTimeout(()=>toastEl.classList.remove("show"),1900);}
 function setSealState(id,state){let s=sealMeshes.get(id);if(!s)return;const u=s.userData,previous=u.state;u.state=state;if(state==="harvested"){s.visible=false;}else{s.visible=true;if(state==="shot"&&previous!=="shot"){u.shotAt=performance.now();u.shotStartY=s.position.y;u.shotStartZ=s.rotation.z;u.shotStartX=s.rotation.x;u.health=0;updateSealHealthBar(s);}else if(state!=="shot"){u.shotAt=0;s.rotation.z=state==="harpooned"?Math.PI*.18:0;s.rotation.x=0;if(state==="swimming")s.position.y=-.1;}}}
 function setWalrusState(id,state){const w=walrusMeshes.get(id);if(!w)return;w.userData.state=state;if(state==="harvested"){w.visible=false;return;}w.visible=true;if(state==="shot"||state==="dead"){w.rotation.z=Math.PI*.48;w.rotation.x=.12;w.position.y=.08;w.userData.head.rotation.x=-.18;}else{w.rotation.z=0;w.rotation.x=0;w.position.y=w.userData.baseY;w.userData.head.rotation.x=0;}}
-let myId=null,lobbyPlayers=[],boatRole="driver",joinedBoatId=null,desiredBoatId="own",passengerViewYaw=0,roomId=null,serverChoice="create",roomJoined=false;
+let myId=null,lobbyPlayers=[],boatRole="driver",joinedBoatId=null,desiredBoatId="own",passengerViewYaw=0,roomId=null,roomJoined=false,selectedRoomId=null,serverList=[];
+function renderServerList(){
+ const list=document.querySelector("#serverList");if(!list)return;
+ if(!serverList.length){list.innerHTML='<p class="lobby-empty">No active servers yet. Start one to open a lobby.</p>';return;}
+ list.innerHTML=serverList.map(s=>'<button class="server-row" data-room="'+s.id+'" '+(s.players>=s.maxPlayers?'disabled':'')+'><span><strong>'+String(s.host||"Arctic Explorer").replace(/[&<>"]/g,"")+'</strong><small>'+s.players+' / '+s.maxPlayers+' PLAYERS</small></span><b>'+(s.players>=s.maxPlayers?'FULL':'JOIN')+'</b></button>').join('');
+ list.querySelectorAll("[data-room]").forEach(el=>el.addEventListener("click",()=>{selectedRoomId=el.dataset.room;document.querySelectorAll(".server-row").forEach(b=>b.classList.toggle("selected",b===el));document.querySelector("#launch").textContent="JOIN SELECTED SERVER";}));
+}
 function renderLobby(){
  const list=document.querySelector("#lobbyBoats");if(!list)return;
  const boats=lobbyPlayers.filter(p=>p.role!=="passenger"&&p.id!==myId);
@@ -328,11 +334,11 @@ function renderLobby(){
 }
 function connect(){
  let proto=location.protocol==="https:"?"wss":"ws",ws=new WebSocket(`${proto}://${location.host}`);
- ws.addEventListener("open",()=>document.querySelector("#connection").textContent="ONLINE");
+ ws.addEventListener("open",()=>{document.querySelector("#connection").textContent="ONLINE";ws.send(JSON.stringify({type:"listRooms"}));});
  ws.addEventListener("close",()=>document.querySelector("#connection").textContent="OFFLINE");
  ws.addEventListener("message",e=>{let m=JSON.parse(e.data);
-  if(m.type==="welcome"){myId=m.id;roomId=m.roomId;roomJoined=true;document.querySelector("#serverStatus").textContent=(m.created?"SERVER CREATED · CODE ":"JOINED SERVER · CODE ")+roomId;applySnapshot(m.snapshot);}
-  if(m.type==="snapshot")applySnapshot(m);
+  if(m.type==="welcome"){myId=m.id;roomId=m.roomId;roomJoined=true;document.querySelector("#serverStatus").textContent=m.created?"YOUR SERVER IS READY":"JOINED SERVER";applySnapshot(m.snapshot);}
+  if(m.type==="snapshot")applySnapshot(m);if(m.type==="serverList"){serverList=m.servers||[];renderServerList();}
   if(m.type==="playerState"||m.type==="join"){const p=m.player;if(p.id!==myId){const ix=lobbyPlayers.findIndex(x=>x.id===p.id);if(ix<0)lobbyPlayers.push(p);else lobbyPlayers[ix]=p;updateOther(p);renderLobby();}}
   if(m.type==="boardResult"){if(m.ok){boatRole=m.role;joinedBoatId=m.boatId;passengerViewYaw=0;toast(boatRole==="passenger"?"PASSENGER SEAT RESERVED":"YOUR BOAT IS READY");}else{toast(m.reason||"Could not join that boat");started=false;document.querySelector("#intro").classList.remove("hidden");document.querySelector("#hud").classList.add("hidden");}}
   if(m.type==="leave"){lobbyPlayers=lobbyPlayers.filter(p=>p.id!==m.id);let b=otherBoats.get(m.id);if(b){scene.remove(b.group);otherBoats.delete(m.id);}renderLobby();}
@@ -355,11 +361,10 @@ function connect(){
  return {send:m=>{if(ws.readyState===1)ws.send(JSON.stringify(m));}};
 }
 let net=connect();
-document.querySelector("#createServer").addEventListener("click",()=>{serverChoice="create";document.querySelector("#createServer").classList.add("selected");document.querySelector("#showJoin").classList.remove("selected");document.querySelector("#joinCodeWrap").classList.add("hidden");});
-document.querySelector("#showJoin").addEventListener("click",()=>{serverChoice="join";document.querySelector("#showJoin").classList.add("selected");document.querySelector("#createServer").classList.remove("selected");document.querySelector("#joinCodeWrap").classList.remove("hidden");document.querySelector("#serverCode").focus();});
+document.querySelector("#createServer").addEventListener("click",()=>{if(net)net.send({type:"createRoom"});});
 document.querySelector("#launch").addEventListener("click",()=>{
  if(started)return;if(!net){toast("CONNECTING TO SERVER");return;}
- if(!roomJoined){if(serverChoice==="create")net.send({type:"createRoom"});else{const code=document.querySelector("#serverCode").value.trim().toUpperCase();if(code.length!==5){toast("ENTER THE 5-LETTER SERVER CODE");return;}net.send({type:"joinRoom",code});}return;}
+ if(!roomJoined){if(selectedRoomId)net.send({type:"joinRoom",roomId:selectedRoomId});else{toast("SELECT A SERVER OR START YOUR OWN");return;}return;}
  if(desiredBoatId==="own")net.send({type:"ownBoat"});else net.send({type:"board",target:desiredBoatId});
  started=true;document.querySelector("#intro").classList.add("hidden");document.querySelector("#hud").classList.remove("hidden");initAudio();renderer.domElement.requestPointerLock?.();toast("JOINING CREW…");
 });
