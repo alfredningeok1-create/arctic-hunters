@@ -464,26 +464,34 @@ function applyBulletHit(chosen,chosenType,impactPoint,hitPart="body"){
  }else{setWalrusState(chosen.userData.id,"shot");net?.send({type:"action",action:"shootWalrus",target:chosen.userData.id});toast("WALRUS DOWN — HIT CONFIRMED");}
 }
 function updateBulletProjectiles(dt){
+ const segmentSphereHit=(start,segment,segmentLengthSq,center,radius)=>{
+  const fromCenter=new THREE.Vector3().subVectors(start,center);
+  const c=fromCenter.lengthSq()-radius*radius;
+  if(c<=0)return 0;
+  if(segmentLengthSq<=1e-10)return null;
+  const b=fromCenter.dot(segment),disc=b*b-segmentLengthSq*c;
+  if(disc<0)return null;
+  const t=(-b-Math.sqrt(disc))/segmentLengthSq;
+  return t>=0&&t<=1?t:null;
+ };
  for(let i=liveBullets.length-1;i>=0;i--){
   const b=liveBullets[i],previous=b.position;
   b.velocity.y-=9.81*dt;b.position.addScaledVector(b.velocity,dt);b.age+=dt;b.mesh.position.copy(b.position);
   bulletSegment.subVectors(b.position,previous);
   const segmentLengthSq=bulletSegment.lengthSq();
   let chosen=null,chosenType="",chosenPart="body",best=Infinity,impact=null;
-  const check=(obj,type,radius,center=null,part="body")=>{
+  const consider=(obj,type,radius,center,part)=>{
    if(!obj.visible||obj.userData.state!=="swimming")return;
+   obj.updateWorldMatrix(true,false);
    if(center)center.getWorldPosition(bulletToTarget);else obj.getWorldPosition(bulletToTarget);
-   const hitT=segmentLengthSq>0?THREE.MathUtils.clamp(bulletToTarget.clone().sub(previous).dot(bulletSegment)/segmentLengthSq,0,1):0;
-   bulletClosest.copy(previous).addScaledVector(bulletSegment,hitT);
-   const dSq=bulletClosest.distanceToSquared(bulletToTarget);
-   if(dSq<radius*radius&&hitT<best){best=hitT;chosen=obj;chosenType=type;chosenPart=part;impact=bulletClosest.clone();}
+   const hitT=segmentSphereHit(previous,bulletSegment,segmentLengthSq,bulletToTarget,radius);
+   if(hitT!==null&&hitT<best){best=hitT;chosen=obj;chosenType=type;chosenPart=part;impact=previous.clone().addScaledVector(bulletSegment,hitT);}
   };
-  for(const seal of localSeals){
-   const size=seal.scale.x||1;
-   check(seal,"seal",.82*size,null,"body");
-   check(seal,"seal",.48*size,seal.userData.head,"head");
-  }
-  for(const walrus of localWalruses)check(walrus,"walrus",1.05,null,"body");
+  // Check head spheres first. If a bullet intersects a head, classify it as a headshot.
+  for(const seal of localSeals)consider(seal,"seal",.5,seal.userData.head,"head");
+  // Only test body spheres if no seal head was hit; avoids the body sphere masking headshots.
+  if(!chosen)for(const seal of localSeals)consider(seal,"seal",.98,null,"body");
+  for(const walrus of localWalruses)consider(walrus,"walrus",1.05,null,"body");
   if(chosen){scene.remove(b.mesh);liveBullets.splice(i,1);applyBulletHit(chosen,chosenType,impact,chosenPart);continue;}
   if(b.position.y<-.8||b.age>3.2||b.position.distanceToSquared(b.origin)>62500){
    const rayDirection=b.velocity.clone().normalize();
