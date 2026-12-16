@@ -201,7 +201,8 @@ function updateHarpoonRig(rig,t){
 }
 function fireHarpoon(){
  if(activeHarpoon){toast("HARPOON ALREADY IN FLIGHT");return;}
- if(towRig){scene.remove(towRig.mesh,towRig.buoy,towRig.rope);towRig.mesh.geometry?.dispose();towRig=null;}
+ if(towRig?.floatOnly){toast("RETRIEVE YOUR FLOAT FIRST — GET CLOSE AND PRESS E");return;}
+ if(towRig){toast("HARPOON IS STILL ATTACHED — TOW OR HARVEST FIRST");return;}
  const origin=camera.position.clone(),direction=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).normalize(),rig=makeHarpoonRig();
  rig.position.copy(origin).addScaledVector(direction,.8);rig.mesh.position.copy(rig.position);rig.velocity.copy(direction.multiplyScalar(27).add(new THREE.Vector3(0,1.4,0)));rig.age=0;
  rig.floatPosition.copy(rig.position).addScaledVector(rig.velocity.clone().normalize(),-2.05);activeHarpoon=rig;throwAnim=.28;heldHarpoon.visible=true;
@@ -216,7 +217,7 @@ function updateHarpoonFlight(dt,t){
 }
 function updateTowRig(t){
  if(!towRig)return;updateHarpoonRig(towRig,t);
- if(towRig.floatOnly&&performance.now()>towRig.expires){scene.remove(towRig.mesh,towRig.buoy,towRig.rope);towRig.buoy.geometry?.dispose();towRig=null;}
+
 }
 function beginTow(){if(!towTarget||!towTarget.visible||towTarget.userData.state!=="harpooned"){towTarget=nearestSeal(24,"harpooned");towProgress=0;}if(!towTarget){toast("HARPOON A SEAL FIRST");return;}let closest=iceFields[0],best=Infinity;for(const ice of iceFields){const d=Math.hypot(towTarget.position.x-ice.x,towTarget.position.z-ice.z);if(d<best){best=d;closest=ice;}}const dx=towTarget.position.x-closest.x,dz=towTarget.position.z-closest.z,len=Math.hypot(dx,dz)||1;towTarget.userData.towEnd=new THREE.Vector3(closest.x+dx/len*(closest.radius*.72),-.05,closest.z+dz/len*(closest.radius*.72));towProgress=0;toast("TOW LINE TIGHT — PULLING TO ICE");}
 function harvestAtIce(){if(!towTarget||!towTarget.visible||!towTarget.userData.towEnd||towTarget.position.distanceTo(towTarget.userData.towEnd)>.8){toast("TOW THE SEAL UP TO THE ICE FIRST — PRESS R");return;}if(towTarget.position.distanceTo(boat.position)>18){toast("MOVE BOAT CLOSER TO THE ICE");return;}net?.send({type:"action",action:"butcher",target:towTarget.userData.id});toast("SEAL PULLED ONTO ICE — HARVEST COMPLETE");document.querySelector("#objective").textContent="Seal brought onto ice · harvest logged";if(towRig){scene.remove(towRig.mesh,towRig.buoy,towRig.rope);towRig=null;}towTarget=null;towProgress=0;}
@@ -237,7 +238,7 @@ function shootSeal(){
  else{setWalrusState(chosen.userData.id,"shot");net?.send({type:"action",action:"shootWalrus",target:chosen.userData.id});toast("WALRUS DOWN — HIT CONFIRMED");}
 }
 function knifeHarvest(){harvestAtIce();}
-document.addEventListener("keydown",e=>{keys[e.code]=true;if(!started)return;if(e.code==="KeyF"){net?.send({type:"action",action:"flare"});toast("FLARE LAUNCHED");}if(e.code==="KeyE"){let t=nearestSeal(22,"swimming");if(t){toast("WILDLIFE SCANNED");document.querySelector("#objective").textContent="Wildlife sighted";}else toast("NO WILDLIFE IN SCAN RANGE");}if(e.code==="Digit1")switchWeapon("rifle");if(e.code==="Digit2")switchWeapon("harpoon");if(e.code==="KeyG"&&selectedWeapon==="harpoon")fireHarpoon();if(e.code==="KeyR")beginTow();if(e.code==="KeyH")knifeHarvest();if(e.code==="KeyT")cycleWeather();if(e.code==="Escape"&&locked)document.exitPointerLock();});document.addEventListener("keyup",e=>keys[e.code]=false);
+document.addEventListener("keydown",e=>{keys[e.code]=true;if(!started)return;if(e.code==="KeyF"){net?.send({type:"action",action:"flare"});toast("FLARE LAUNCHED");}if(e.code==="KeyE"){if(towRig?.floatOnly){const d=Math.hypot(boat.position.x-towRig.floatPosition.x,boat.position.z-towRig.floatPosition.z);if(d<5.5){scene.remove(towRig.mesh,towRig.buoy,towRig.rope);towRig=null;toast("HARPOON FLOAT RETRIEVED — HARPOON READY");document.querySelector("#objective").textContent="Harpoon recovered · ready to throw";}else toast("FLOAT IS TOO FAR — DRIVE CLOSER TO RETRIEVE IT");return;}let t=nearestSeal(22,"swimming");if(t){toast("WILDLIFE SCANNED");document.querySelector("#objective").textContent="Wildlife sighted";}else toast("NO WILDLIFE IN SCAN RANGE");}if(e.code==="Digit1")switchWeapon("rifle");if(e.code==="Digit2")switchWeapon("harpoon");if(e.code==="KeyG"&&selectedWeapon==="harpoon")fireHarpoon();if(e.code==="KeyR")beginTow();if(e.code==="KeyH")knifeHarvest();if(e.code==="KeyT")cycleWeather();if(e.code==="Escape"&&locked)document.exitPointerLock();});document.addEventListener("keyup",e=>keys[e.code]=false);
 renderer.domElement.addEventListener("click",e=>{if(!started||e.button!==0)return;if(!locked)renderer.domElement.requestPointerLock?.();if(selectedWeapon==="rifle")shootSeal();else toast("HARPOON EQUIPPED — PRESS G TO THROW");});
 function animate(t){
  requestAnimationFrame(animate);
