@@ -7,7 +7,7 @@ function oceanWave(x,z,t){return Math.sin(x*.045+t*.00062)*.34+Math.cos(z*.061-t
 
 const iceBaseMat=new THREE.MeshStandardMaterial({color:0x9ebfc7,roughness:.82,metalness:.04}),iceTopMat=new THREE.MeshStandardMaterial({color:0xe7f1ef,roughness:.96}),iceBlueMat=new THREE.MeshStandardMaterial({color:0x6d9eae,roughness:.72});
 function makeIce(x,z,sx,sz,r=0){const g=new THREE.Group(),base=new THREE.Mesh(new THREE.CylinderGeometry(1,1.12,.85,9,1),iceBaseMat),top=new THREE.Mesh(new THREE.CylinderGeometry(.94,1,.22,9,1),iceTopMat);base.scale.set(sx,.72,sz);base.position.y=-.2;base.rotation.y=r;base.castShadow=true;base.receiveShadow=true;top.scale.set(sx*.94,.8,sz*.94);top.position.y=.27;top.rotation.y=r+.08;top.castShadow=true;g.add(base,top);for(let k=0;k<3;k++){const chunk=new THREE.Mesh(new THREE.DodecahedronGeometry(.55+(k%2)*.25,0),k===1?iceBlueMat:iceTopMat);chunk.scale.set(.8+Math.random()*.8,.28+Math.random()*.35,.7+Math.random()*.8);chunk.position.set((Math.random()-.5)*sx*1.2,.28+Math.random()*.1,(Math.random()-.5)*sz*1.2);chunk.rotation.set(Math.random()*.25,Math.random()*Math.PI,Math.random()*.2);chunk.castShadow=true;g.add(chunk);}g.position.set(x,0,z);g.userData={phase:Math.random()*6.28,baseY:0,homeX:x,homeZ:z};scene.add(g);return g;}
-const iceFields=[];for(let i=0;i<148;i++){let a=i*2.399,r=i<34?20+(i%8)*5:46+(i%13)*12,x=Math.cos(a)*r,z=Math.sin(a)*r,sx=2.8+(i%5)*2.05,sz=2.5+(i%4)*1.85,group=makeIce(x,z,sx,sz,a);iceFields.push({x,z,sx,sz,radius:Math.max(sx,sz)+2,group,phase:group.userData.phase});}
+const iceFields=[];for(let i=0;i<148;i++){let a=i*2.399,r=i<34?20+(i%8)*5:46+(i%13)*12,x=Math.cos(a)*r,z=Math.sin(a)*r,sx=2.8+(i%5)*2.05,sz=2.5+(i%4)*1.85,group=makeIce(x,z,sx,sz,a);iceFields.push({x,z,sx,sz,rotation:a,radius:Math.max(sx,sz)+2,group,phase:group.userData.phase});}
 function makeOpenBowheadSkiff(){
  const g=new THREE.Group(),al=new THREE.MeshStandardMaterial({color:0xbecbce,metalness:.72,roughness:.34}),inside=new THREE.MeshStandardMaterial({color:0x87999c,metalness:.32,roughness:.55}),orange=new THREE.MeshStandardMaterial({color:0xb96b31,roughness:.58}),dark=new THREE.MeshStandardMaterial({color:0x273940,metalness:.55,roughness:.4});
  const hull=new THREE.Mesh(new THREE.BoxGeometry(2.25,.52,5.7),al);hull.position.y=.08;g.add(hull);
@@ -159,32 +159,58 @@ function animate(t){
   const speedFactor=Math.min(1,Math.abs(velocity)/2.4);
   yaw+=rudder*dt*(.18+speedFactor*.72);
   const moveX=-Math.sin(yaw)*velocity*dt,moveZ=-Math.cos(yaw)*velocity*dt;
-  // Treat each floe as a solid obstacle and the boat as an oriented hull footprint.
-  // Inflate the ice ellipse by the skiff's half-width and half-length so the bow cannot clip through.
-  function boatHitsIce(x,z){
-   const point=new THREE.Vector3(x,0,z);
-   for(const ice of iceFields){
-    if(!ice.group)continue;
-    const local=ice.group.worldToLocal(point.clone());
-    const rx=ice.sx+1.35,rz=ice.sz+3.25;
-    if((local.x*local.x)/(rx*rx)+(local.z*local.z)/(rz*rz)<1)return true;
+  // Collision uses the boat's real hull outline, not a large safety bubble.
+  // This keeps narrow open-water leads between separate floes navigable.
+  const hullSamples=[
+   [0,-2.72],[-.34,-2.12],[.34,-2.12],
+   [-.76,-1.28],[.76,-1.28],
+   [-.94,-.18],[.94,-.18],
+   [-.88,1.12],[.88,1.12],
+   [-.62,2.28],[.62,2.28],[0,2.72]
+  ];
+  function boatHitsIce(x,z,heading){
+   const rightX=Math.cos(heading),rightZ=-Math.sin(heading);
+   const forwardX=-Math.sin(heading),forwardZ=-Math.cos(heading);
+   for(const [lx,lz] of hullSamples){
+    const wx=x+lx*rightX+lz*forwardX,wz=z+lx*rightZ+lz*forwardZ;
+    for(const ice of iceFields){
+     if(!ice.group)continue;
+     const dx=wx-ice.group.position.x,dz=wz-ice.group.position.z;
+     const co=Math.cos(ice.rotation||0),si=Math.sin(ice.rotation||0);
+     const ix=dx*co+dz*si,iz=-dx*si+dz*co;
+     const rx=ice.sx*.94+.08,rz=ice.sz*.94+.08;
+     if((ix*ix)/(rx*rx)+(iz*iz)/(rz*rz)<1)return true;
+    }
    }
    return false;
   }
+  function moveIsClear(fromX,fromZ,toX,toZ,heading){
+   const distance=Math.hypot(toX-fromX,toZ-fromZ),steps=Math.max(1,Math.ceil(distance/.22));
+   for(let step=1;step<=steps;step++){
+    const p=step/steps;
+    if(boatHitsIce(fromX+(toX-fromX)*p,fromZ+(toZ-fromZ)*p,heading))return false;
+   }
+   return true;
+  }
   const nextX=boat.position.x+moveX,nextZ=boat.position.z+moveZ;
   let blocked=false;
-  if(!boatHitsIce(nextX,nextZ)){boat.position.x=nextX;boat.position.z=nextZ;}
-  else{
+  if(moveIsClear(boat.position.x,boat.position.z,nextX,nextZ,yaw)){
+   boat.position.x=nextX;boat.position.z=nextZ;
+  }else{
    blocked=true;
-   // Slide along a floe edge if one axis is clear; otherwise hold position.
-   const canX=!boatHitsIce(nextX,boat.position.z),canZ=!boatHitsIce(boat.position.x,nextZ);
-   if(canX&&Math.abs(moveX)>Math.abs(moveZ)){boat.position.x=nextX;velocity*=.45;}
-   else if(canZ){boat.position.z=nextZ;velocity*=.45;}
-   else if(canX){boat.position.x=nextX;velocity*=.45;}
+   // Resolve each axis separately so the boat can skim an ice edge or steer through a lead.
+   const canX=moveIsClear(boat.position.x,boat.position.z,nextX,boat.position.z,yaw);
+   const canZ=moveIsClear(boat.position.x,boat.position.z,boat.position.x,nextZ,yaw);
+   if(canX&&canZ){
+    if(Math.abs(moveX)>Math.abs(moveZ))boat.position.x=nextX;
+    else boat.position.z=nextZ;
+    velocity*=.72;
+   }else if(canX){boat.position.x=nextX;velocity*=.72;}
+   else if(canZ){boat.position.z=nextZ;velocity*=.72;}
    else velocity=0;
-   if(!animate.iceBumpAt||t-animate.iceBumpAt>900){toast("ICE AHEAD — BOAT STOPPED");animate.iceBumpAt=t;}
+   if(!animate.iceBumpAt||t-animate.iceBumpAt>900){toast("ICE EDGE — STEER THROUGH OPEN WATER");animate.iceBumpAt=t;}
   }
-  if(blocked)velocity*=.72;
+  if(blocked)velocity*=.86;
   const wave=oceanWave(boat.position.x,boat.position.z,t),waveAhead=oceanWave(boat.position.x-Math.sin(yaw)*2.4,boat.position.z-Math.cos(yaw)*2.4,t),waveSide=oceanWave(boat.position.x+Math.cos(yaw)*1.2,boat.position.z-Math.sin(yaw)*1.2,t);
   const targetY=-.3+wave*.22;
   boat.position.y+=(targetY-boat.position.y)*Math.min(1,dt*2.8);
