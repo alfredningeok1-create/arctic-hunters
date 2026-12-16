@@ -316,7 +316,7 @@ function updateEffects(dt,t){const p=weatherGeo.attributes.position;for(let i=0;
 function toast(s){toastEl.textContent=s;toastEl.classList.add("show");setTimeout(()=>toastEl.classList.remove("show"),1900);}
 function setSealState(id,state){let s=sealMeshes.get(id);if(!s)return;const u=s.userData,previous=u.state;u.state=state;if(state==="harvested"){s.visible=false;}else{s.visible=true;if(state==="shot"&&previous!=="shot"){u.shotAt=performance.now();u.shotStartY=s.position.y;u.shotStartZ=s.rotation.z;u.shotStartX=s.rotation.x;u.health=0;updateSealHealthBar(s);}else if(state!=="shot"){u.shotAt=0;s.rotation.z=state==="harpooned"?Math.PI*.18:0;s.rotation.x=0;if(state==="swimming")s.position.y=-.1;}}}
 function setWalrusState(id,state){const w=walrusMeshes.get(id);if(!w)return;w.userData.state=state;if(state==="harvested"){w.visible=false;return;}w.visible=true;if(state==="shot"||state==="dead"){w.rotation.z=Math.PI*.48;w.rotation.x=.12;w.position.y=.08;w.userData.head.rotation.x=-.18;}else{w.rotation.z=0;w.rotation.x=0;w.position.y=w.userData.baseY;w.userData.head.rotation.x=0;}}
-let myId=null,lobbyPlayers=[],boatRole="driver",joinedBoatId=null,desiredBoatId="own";
+let myId=null,lobbyPlayers=[],boatRole="driver",joinedBoatId=null,desiredBoatId="own",passengerViewYaw=0;
 function renderLobby(){
  const list=document.querySelector("#lobbyBoats");if(!list)return;
  const boats=lobbyPlayers.filter(p=>p.role!=="passenger"&&p.id!==myId);
@@ -334,7 +334,7 @@ function connect(){
   if(m.type==="welcome"){myId=m.id;applySnapshot(m.snapshot);}
   if(m.type==="snapshot")applySnapshot(m);
   if(m.type==="playerState"||m.type==="join"){const p=m.player;if(p.id!==myId){const ix=lobbyPlayers.findIndex(x=>x.id===p.id);if(ix<0)lobbyPlayers.push(p);else lobbyPlayers[ix]=p;updateOther(p);renderLobby();}}
-  if(m.type==="boardResult"){if(m.ok){boatRole=m.role;joinedBoatId=m.boatId;toast(boatRole==="passenger"?"PASSENGER SEAT RESERVED":"YOUR BOAT IS READY");}else{toast(m.reason||"Could not join that boat");started=false;document.querySelector("#intro").classList.remove("hidden");document.querySelector("#hud").classList.add("hidden");}}
+  if(m.type==="boardResult"){if(m.ok){boatRole=m.role;joinedBoatId=m.boatId;passengerViewYaw=0;toast(boatRole==="passenger"?"PASSENGER SEAT RESERVED":"YOUR BOAT IS READY");}else{toast(m.reason||"Could not join that boat");started=false;document.querySelector("#intro").classList.remove("hidden");document.querySelector("#hud").classList.add("hidden");}}
   if(m.type==="leave"){lobbyPlayers=lobbyPlayers.filter(p=>p.id!==m.id);let b=otherBoats.get(m.id);if(b){scene.remove(b.group);otherBoats.delete(m.id);}renderLobby();}
   if(m.type==="sealUpdate")setSealState(m.seal.id,m.seal.state);
   if(m.type==="walrusUpdate")setWalrusState(m.walrus.id,m.walrus.state);
@@ -342,7 +342,7 @@ function connect(){
   if(m.type==="full")toast("EXPEDITION FULL — 16 PLAYERS");
  });
  function applySnapshot(s){
-  lobbyPlayers=s.players||[];lobbyPlayers.forEach(p=>{if(p.id!==myId)updateOther(p);});
+  lobbyPlayers=s.players||[];lobbyPlayers.forEach(p=>{if(p.id!==myId)updateOther(p);});if(boatRole==="passenger"&&joinedBoatId){const owner=lobbyPlayers.find(p=>p.id===joinedBoatId);if(owner){boat.position.set(owner.x,-.3,owner.z);boat.rotation.y=owner.rot||0;yaw=(owner.rot||0)+passengerViewYaw;}}
   (s.seals||[]).forEach(s=>setSealState(s.id,s.state));(s.walruses||[]).forEach(w=>setWalrusState(w.id,w.state));
   document.querySelector("#crew").textContent=lobbyPlayers.length+" / 16";renderLobby();
  }
@@ -498,7 +498,13 @@ function animate(t){
  requestAnimationFrame(animate);
  const dt=Math.min(.04,(t-(animate.last||t))/1000);animate.last=t;updateSky(dt,t);
  if(started){
-  if(onFoot){
+  if(boatRole==="passenger"){
+   const owner=lobbyPlayers.find(p=>p.id===joinedBoatId);
+   if(owner){boat.position.set(owner.x,-.3+oceanWave(owner.x,owner.z,t)*.035,owner.z);boat.rotation.y=owner.rot||0;}
+   const seatEye=boat.localToWorld(new THREE.Vector3(.48,1.42,-1.68));
+   camera.position.copy(seatEye);camera.rotation.order="YXZ";camera.rotation.set(pitch,yaw,boat.rotation.z*.65);
+   camera.fov=aiming?24:68;camera.updateProjectionMatrix();weapon.visible=selectedWeapon==="rifle"&&!aiming;boat.visible=!aiming;
+  }else if(onFoot){
    const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0),speed=4.1;
    const dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed*dt,dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*speed*dt,nx=playerPosition.x+dx,nz=playerPosition.z+dz;
    function playerOnIce(x,z){for(const ice of iceFields){const ox=x-ice.x,oz=z-ice.z,co=Math.cos(ice.rotation||0),si=Math.sin(ice.rotation||0),ix=ox*co+oz*si,iz=-ox*si+oz*co,rx=ice.sx*.91,rz=ice.sz*.91;if((ix*ix)/(rx*rx)+(iz*iz)/(rz*rz)<1)return true;}return false;}
@@ -646,7 +652,7 @@ function animate(t){
    }
   }
   updateEngineSound();
-  if(net&&t-lastSend>90){net.send({type:"state",name:document.querySelector("#callsign").value||"Explorer",x:boat.position.x,z:boat.position.z,rot:yaw,boat:selectedBoat,boatType:selectedBoat});lastSend=t;}
+  if(net&&t-lastSend>90){net.send({type:"state",name:document.querySelector("#callsign").value||"Explorer",x:boat.position.x,z:boat.position.z,rot:boatRole==="passenger"?passengerViewYaw:yaw,boat:selectedBoat,boatType:selectedBoat});lastSend=t;}
  }
  renderer.render(scene,camera);
 }
