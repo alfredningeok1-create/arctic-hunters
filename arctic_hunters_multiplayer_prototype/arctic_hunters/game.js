@@ -160,7 +160,7 @@ function makeSeal(x,z,id){
  const tail=new THREE.Mesh(new THREE.ConeGeometry(.18,.52,10),skin);tail.rotation.x=Math.PI/2;tail.position.set(0,-.02,1.27);g.add(tail);
  // Keep the torso, flippers and tail submerged while surfaced; reveal them on dives.
  const submergedParts=[body,belly,shoulder,...g.children.filter(part=>part.geometry&&part.geometry.type==="SphereGeometry"&&part!==head&&part!==muzzle&&part!==nose&&part!==mouth)];
- const lengthFeet=6;g.scale.setScalar(lengthFeet/6);g.position.set(x,-.8,z);submergedParts.forEach(part=>part.visible=false);g.userData={id,state:"swimming",head,eyes,submergedParts,lengthFeet,health:2,maxHealth:2,homeX:x,homeZ:z,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55,fleeBlend:0};scene.add(g);sealMeshes.set(id,g);localSeals.push(g);return g;
+ const lengthFeet=6;g.scale.setScalar(1);g.position.set(x,-.8,z);submergedParts.forEach(part=>part.visible=false);g.userData={id,state:"swimming",head,eyes,submergedParts,lengthFeet,health:2,maxHealth:2,homeX:x,homeZ:z,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55,fleeBlend:0};scene.add(g);sealMeshes.set(id,g);localSeals.push(g);return g;
 }
 for(let i=0;i<6;i++){let a=i*2.4+.7,r=82+(i%3)*24;makeSeal(Math.cos(a)*r,Math.sin(a)*r,"seal-"+i);}
 const localWalruses=[],walrusMeshes=new Map();
@@ -450,10 +450,21 @@ const liveBullets=[];
 const bulletGeometry=new THREE.SphereGeometry(.035,6,5);
 const bulletMaterial=new THREE.MeshBasicMaterial({color:0xffd28a});
 const bulletSegment=new THREE.Vector3(),bulletToTarget=new THREE.Vector3(),bulletClosest=new THREE.Vector3();
+const sealLocalStart=new THREE.Vector3(),sealLocalEnd=new THREE.Vector3(),sealLocalHead=new THREE.Vector3(),sealLocalOrigin=new THREE.Vector3();
+function segmentSphereHitT(start,end,center,radius){
+ const direction=new THREE.Vector3().subVectors(end,start),offset=new THREE.Vector3().subVectors(start,center);
+ const a=direction.lengthSq(),b=offset.dot(direction),c=offset.lengthSq()-radius*radius;
+ if(c<=0)return 0;
+ if(a<1e-10)return null;
+ const discriminant=b*b-a*c;
+ if(discriminant<0)return null;
+ const t=(-b-Math.sqrt(discriminant))/a;
+ return t>=0&&t<=1?t:null;
+}
 function applyBulletHit(chosen,chosenType,impactPoint){
  redHitSplat(chosen);
- if(chosenType==="seal"){
-  const seal=chosen,headCenter=seal.userData.head.getWorldPosition(new THREE.Vector3()),headshot=impactPoint.distanceTo(headCenter)<.43;
+ if(chosenType==="sealHead"||chosenType==="sealBody"){
+  const seal=chosen,headshot=chosenType==="sealHead";
   seal.userData.health=headshot?0:Math.max(0,(seal.userData.health??2)-1);
   updateSealHealthBar(seal,headshot);
   if(headshot||seal.userData.health===0){
@@ -468,7 +479,8 @@ function applyBulletHit(chosen,chosenType,impactPoint){
 function updateBulletProjectiles(dt){
  for(let i=liveBullets.length-1;i>=0;i--){
   const b=liveBullets[i],previous=b.position;
-  b.velocity.y-=9.81*dt;b.position.addScaledVector(b.velocity,dt);b.age+=dt;b.mesh.position.copy(b.position);
+  // Rifle rounds travel straight; do not apply gravity/bullet drop.
+  b.position.addScaledVector(b.velocity,dt);b.age+=dt;b.mesh.position.copy(b.position);
   bulletSegment.subVectors(b.position,previous);
   const segmentLengthSq=bulletSegment.lengthSq();
   let chosen=null,chosenType="",best=Infinity,impact=null;
@@ -480,7 +492,29 @@ function updateBulletProjectiles(dt){
    const dSq=bulletClosest.distanceToSquared(bulletToTarget);
    if(dSq<radius*radius&&t<best){best=t;chosen=obj;chosenType=type;impact=bulletClosest.clone();}
   };
-  for(const seal of localSeals)check(seal,"seal",.82);
+  // Test the seal's real head sphere and torso ellipsoid independently in seal-local
+  // space. This keeps hitboxes aligned while the animal turns and bobs, and lets the
+  // exposed head register even while the torso mesh is hidden below the water.
+  for(const seal of localSeals){
+   if(!seal.visible||seal.userData.state!=="swimming")continue;
+   seal.updateWorldMatrix(true,false);
+   sealLocalStart.copy(previous);seal.worldToLocal(sealLocalStart);
+   sealLocalEnd.copy(b.position);seal.worldToLocal(sealLocalEnd);
+   sealLocalHead.copy(seal.userData.head.position);
+   const headT=segmentSphereHitT(sealLocalStart,sealLocalEnd,sealLocalHead,.39);
+   if(headT!==null&&headT<best){
+    best=headT;chosen=seal;chosenType="sealHead";
+    impact.copy(previous).addScaledVector(bulletSegment,headT);
+   }
+   // Normalize the torso ellipsoid to a unit sphere before segment testing.
+   sealLocalStart.set(sealLocalStart.x/.546,sealLocalStart.y/.374,sealLocalStart.z/1.108);
+   sealLocalEnd.set(sealLocalEnd.x/.546,sealLocalEnd.y/.374,sealLocalEnd.z/1.108);
+   const bodyT=segmentSphereHitT(sealLocalStart,sealLocalEnd,sealLocalOrigin,1);
+   if(bodyT!==null&&bodyT<best){
+    best=bodyT;chosen=seal;chosenType="sealBody";
+    impact.copy(previous).addScaledVector(bulletSegment,bodyT);
+   }
+  }
   for(const walrus of localWalruses)check(walrus,"walrus",1.05);
   if(chosen){scene.remove(b.mesh);liveBullets.splice(i,1);applyBulletHit(chosen,chosenType,impact);continue;}
   if(b.position.y<-.8||b.age>3.2||b.position.distanceToSquared(b.origin)>62500){
@@ -499,7 +533,7 @@ function shootSeal(){
  const mesh=new THREE.Mesh(bulletGeometry,bulletMaterial);
  mesh.position.copy(origin);scene.add(mesh);
  liveBullets.push({mesh,position:origin.clone(),origin,velocity:direction.multiplyScalar(115),age:0});
- toast("SHOT FIRED — BULLET DROP ACTIVE");
+ toast("SHOT FIRED — STRAIGHT-FLIGHT RIFLE");
 }
 function knifeHarvest(){harvestAtIce();}
 document.addEventListener("keydown",e=>{keys[e.code]=true;if(!started)return;if(e.code==="KeyV"&&!e.repeat&&boatRole==="driver"&&!onFoot){gunnerSeat=!gunnerSeat;setAiming(false);yaw=boatHeading;toast(gunnerSeat?"GUNNER MODE — 1 RIFLE · 2 HARPOON · CLICK / G TO USE":"DRIVER MODE — W A S D TO DRIVE · V TO SHOOT");document.querySelector("#objective").textContent=gunnerSeat?"Gunner seat: 1 rifle, 2 harpoon, click to shoot, G to throw · V to drive":"Driving the Lund: look around freely · press V to switch to shooting / harpooning";}if(e.code==="KeyF"){net?.send({type:"action",action:"flare"});toast("FLARE LAUNCHED");}if(e.code==="KeyE"){if(boatRole==="passenger"){toast("YOU ARE RIDING AS A PASSENGER — THE DRIVER CONTROLS THE BOAT");return;}if(towRig?.floatOnly){const d=Math.hypot(boat.position.x-towRig.floatPosition.x,boat.position.z-towRig.floatPosition.z);if(d<5.5){scene.remove(towRig.mesh,towRig.buoy,towRig.rope);towRig=null;toast("HARPOON FLOAT RETRIEVED — HARPOON READY");document.querySelector("#objective").textContent="Harpoon recovered · ready to throw";}else toast("FLOAT IS TOO FAR — DRIVE CLOSER TO RETRIEVE IT");return;}if(onFoot){const d=Math.hypot(playerPosition.x-boat.position.x,playerPosition.z-boat.position.z);if(d<4.8){onFoot=false;velocity=0;toast("BACK ABOARD — PRESS W TO DRIVE");document.querySelector("#objective").textContent="Explore the Arctic ice";}else toast("BOAT IS TOO FAR — WALK BACK TO IT");return;}let nearest=null,nearestD=1e9;for(const ice of iceFields){const d=Math.hypot(boat.position.x-ice.x,boat.position.z-ice.z);if(d<ice.radius+4.8&&d<nearestD){nearest=ice;nearestD=d;}}if(nearest){const dx=boat.position.x-nearest.x,dz=boat.position.z-nearest.z,len=Math.max(.001,Math.hypot(dx,dz));const lx=dx/len*.78,lz=dz/len*.78,co=Math.cos(nearest.rotation||0),si=Math.sin(nearest.rotation||0),localX=lx*co+lz*si,localZ=-lx*si+lz*co;playerPosition.set(nearest.x+localX*nearest.sx*.78,0,nearest.z+localZ*nearest.sz*.78);onFoot=true;velocity=0;toast("ON THE ICE — WASD TO WALK · E TO BOARD");document.querySelector("#objective").textContent="Explore the ice · return to the boat to board";return;}let t=nearestSeal(22,"swimming");if(t){toast("WILDLIFE SCANNED");document.querySelector("#objective").textContent="Wildlife sighted";}else toast("DRIVE CLOSER TO AN ICE FLOE TO GET OUT");}if(e.code==="Digit1")switchWeapon("rifle");if(e.code==="Digit2")switchWeapon("harpoon");if(e.code==="KeyG"&&selectedWeapon==="harpoon"){if(boatRole==="driver"&&!gunnerSeat)toast("PRESS V TO SWITCH TO THE GUNNER SEAT");else fireHarpoon();}if(e.code==="KeyR")beginTow();if(e.code==="KeyH")knifeHarvest();if(e.code==="KeyT")cycleWeather();if(e.code==="Escape"&&locked)document.exitPointerLock();});document.addEventListener("keyup",e=>keys[e.code]=false);
