@@ -229,14 +229,91 @@ function soundShot(){
 }
 function updateEngineSound(){if(!audioCtx)return;const power=Math.min(1,Math.abs(velocity)/8);engineOsc.frequency.setTargetAtTime(38+power*92,audioCtx.currentTime,.12);engineGain.gain.setTargetAtTime(.009+power*.028,audioCtx.currentTime,.18);engineRumble.frequency.setTargetAtTime(24+power*18,audioCtx.currentTime,.2);engineRumbleGain.gain.setTargetAtTime(.006+power*.022,audioCtx.currentTime,.22);let nearest=1e6;for(const ice of iceFields){const d=Math.hypot(boat.position.x-ice.x,boat.position.z-ice.z)-ice.radius;if(d<nearest)nearest=d;}const scrape=power>0.04&&nearest<3.8?Math.max(0,1-nearest/3.8)*Math.min(1,power*2):0;iceGain.gain.setTargetAtTime(scrape*.075,audioCtx.currentTime,.08);iceFilter.frequency.setTargetAtTime(500+scrape*1250+power*180,audioCtx.currentTime,.09);iceLfo.frequency.setTargetAtTime(2.5+scrape*9,audioCtx.currentTime,.12);}
 
-const weatherTypes=["CLEAR","SNOW","RAIN","ARCTIC FOG","STORM"];let weatherIndex=0;
+const weatherTypes=["CLEAR","PARTLY CLOUDY","SNOW","RAIN","ARCTIC FOG","STORM"];let weatherIndex=0,weatherClock=0,nextWeatherChange=300+Math.random()*180;
 const weatherGeo=new THREE.BufferGeometry(),weatherCount=850,weatherPositions=new Float32Array(weatherCount*3);
 for(let i=0;i<weatherCount;i++){weatherPositions[i*3]=(Math.random()-.5)*150;weatherPositions[i*3+1]=Math.random()*42;weatherPositions[i*3+2]=(Math.random()-.5)*150;}
 weatherGeo.setAttribute("position",new THREE.BufferAttribute(weatherPositions,3));
-const weatherPoints=new THREE.Points(weatherGeo,new THREE.PointsMaterial({color:0xe7f3f5,size:.13,transparent:true,opacity:.0,sizeAttenuation:true}));
+const weatherPoints=new THREE.Points(weatherGeo,new THREE.PointsMaterial({color:0xe7f3f5,size:.13,transparent:true,opacity:0,sizeAttenuation:true}));
 scene.add(weatherPoints);
-function setWeather(){const w=weatherTypes[weatherIndex];const conditions=document.querySelector("#conditions");if(conditions)conditions.textContent=w+" · −8°C";weatherPoints.material.opacity=w==="SNOW"?.88:w==="RAIN"?.55:w==="STORM"?.8:0;weatherPoints.material.size=w==="RAIN"?.075:.15;weatherPoints.material.color.set(w==="RAIN"?0x9fb9c5:0xeaf5f7);scene.fog.density=w==="ARCTIC FOG"?.012:w==="STORM"?.008:w==="SNOW"?.0045:.0025;scene.fog.color.set(w==="STORM"?0x526b78:w==="ARCTIC FOG"?0x9aaeb4:0x9db8c2);scene.background.copy(scene.fog.color);sun.intensity=w==="STORM"?.65:w==="ARCTIC FOG"?1.05:w==="RAIN"?1.25:2.4;waterMat.roughness=w==="STORM"?.22:w==="RAIN"?.27:.34;waterMat.color.set(w==="STORM"?0x172f3b:w==="RAIN"?0x244958:0x285867);toast("WEATHER: "+w);}
-function cycleWeather(){weatherIndex=(weatherIndex+1)%weatherTypes.length;setWeather();}
+// A soft visible Arctic sun, with a subtle halo, follows the sky around the player.
+const sunVisual=new THREE.Group();
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(5.2,24,16),new THREE.MeshBasicMaterial({color:0xfff0c2}));
+const sunHalo=new THREE.Mesh(new THREE.SphereGeometry(8.2,24,16),new THREE.MeshBasicMaterial({color:0xffe6a8,transparent:true,opacity:.13,depthWrite:false}));
+sunVisual.add(sunHalo,sunDisc);scene.add(sunVisual);
+// Soft golden sunlight glints across the water in the direction of the sun.
+const sunGlare=new THREE.Group();
+const glareMaterial=new THREE.MeshBasicMaterial({color:0xffedbd,transparent:true,opacity:.12,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+for(let i=0;i<7;i++){
+ const glint=new THREE.Mesh(new THREE.CircleGeometry(1,32),glareMaterial);
+ glint.rotation.x=-Math.PI/2;
+ glint.scale.set(1.8+i*.72,1,5.5+i*4.2);
+ glint.position.y=-.755+i*.001;
+ sunGlare.add(glint);
+}
+scene.add(sunGlare);
+// Low-poly soft cloud banks made from overlapping puffs. They drift past overhead.
+const cloudGroups=[];
+const cloudMat=new THREE.MeshStandardMaterial({color:0xe4edf0,roughness:1,transparent:true,opacity:.88});
+const cloudShadeMat=new THREE.MeshStandardMaterial({color:0xaebfc6,roughness:1,transparent:true,opacity:.45});
+for(let c=0;c<18;c++){
+ const cloud=new THREE.Group(),puffs=4+(c%4);
+ for(let p=0;p<puffs;p++){
+  const puff=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),p%3===0?cloudShadeMat:cloudMat);
+  const scale=.9+Math.random()*1.5;
+  puff.scale.set(scale*1.65,scale*.48,scale*.95);
+  puff.position.set((p-(puffs-1)/2)*1.65,(Math.random()-.5)*.55,(Math.random()-.5)*.8);
+  cloud.add(puff);
+ }
+ cloud.position.set((Math.random()-.5)*180,31+Math.random()*24,(Math.random()-.5)*180);
+ cloud.userData={speed:1.1+Math.random()*1.7,homeY:cloud.position.y,phase:Math.random()*6.28};
+ scene.add(cloud);cloudGroups.push(cloud);
+}
+function setWeather(showToast=true){
+ const w=weatherTypes[weatherIndex],conditions=document.querySelector("#conditions");
+ if(conditions)conditions.textContent=w+" · −8°C";
+ const cloudy=w==="PARTLY CLOUDY"?.55:w==="SNOW"?.72:w==="RAIN"?.88:w==="ARCTIC FOG"?.8:w==="STORM"?1:0;
+ cloudGroups.forEach((c,i)=>{const opacity=THREE.MathUtils.clamp(cloudy+(Math.sin(i*8.3)*.08),0,1);c.children.forEach(p=>{p.material= p.material===cloudShadeMat?cloudShadeMat:cloudMat;p.material.opacity=(p.material===cloudShadeMat?.45:.88)*opacity;});});
+ weatherPoints.material.opacity=w==="SNOW"?.88:w==="RAIN"?.55:w==="STORM"?.8:0;
+ weatherPoints.material.size=w==="RAIN"?.075:.15;
+ weatherPoints.material.color.set(w==="RAIN"?0x9fb9c5:0xeaf5f7);
+ scene.fog.density=w==="ARCTIC FOG"?.012:w==="STORM"?.008:w==="SNOW"?.0045:.0025;
+ scene.fog.color.set(w==="STORM"?0x526b78:w==="ARCTIC FOG"?0x9aaeb4:w==="PARTLY CLOUDY"?0x9aafb8:0x9db8c2);
+ scene.background.copy(scene.fog.color);
+ sun.intensity=w==="STORM"?.48:w==="ARCTIC FOG"?.8:w==="RAIN"?.95:w==="SNOW"?1.45:w==="PARTLY CLOUDY"?1.8:2.4;
+ sunVisual.visible=w!=="ARCTIC FOG"&&w!=="STORM";
+ sunDisc.material.color.set(w==="SNOW"?0xf4f2e9:0xfff0c2);
+ sunHalo.material.opacity=w==="PARTLY CLOUDY"?.08:.13;
+ waterMat.roughness=w==="STORM"?.22:w==="RAIN"?.27:.34;
+ waterMat.color.set(w==="STORM"?0x172f3b:w==="RAIN"?0x244958:0x285867);
+ if(showToast)toast("WEATHER: "+w);
+}
+function cycleWeather(){weatherIndex=(weatherIndex+1)%weatherTypes.length;weatherClock=0;nextWeatherChange=300+Math.random()*180;setWeather();}
+function updateSky(dt,t){
+ weatherClock+=dt;
+ if(weatherClock>=nextWeatherChange){
+  let next=Math.floor(Math.random()*weatherTypes.length);
+  if(next===weatherIndex)next=(next+1)%weatherTypes.length;
+  weatherIndex=next;weatherClock=0;nextWeatherChange=300+Math.random()*180;setWeather();
+ }
+ const cx=camera.position.x,cz=camera.position.z;
+ const sunX=cx-105,sunZ=cz-145;
+  sunVisual.position.set(sunX,camera.position.y+62,sunZ);
+  sunGlare.visible=sunVisual.visible&&weatherIndex!==5;
+  const glareStrength=weatherIndex===0?1:weatherIndex===1?.78:weatherIndex===2?.48:weatherIndex===3?.32:weatherIndex===4?.12:0;
+  sunGlare.position.set(cx+(sunX-cx)*.34,-.75,cz+(sunZ-cz)*.34);
+  sunGlare.rotation.y=Math.atan2(sunX-cx,sunZ-cz);
+  glareMaterial.opacity=glareStrength*.105;
+  sunGlare.scale.setScalar(1+Math.sin(t*.0007)*.045);
+ sunVisual.rotation.set(0,0,0);
+ cloudGroups.forEach(c=>{
+  c.position.x+=c.userData.speed*dt;
+  c.position.z+=Math.sin(t*.00008+c.userData.phase)*dt*.22;
+  c.position.y=c.userData.homeY+Math.sin(t*.00012+c.userData.phase)*.55;
+  if(c.position.x>cx+115)c.position.x=cx-115;
+  if(c.position.z>cz+105)c.position.z=cz-105;
+  if(c.position.z<cz-105)c.position.z=cz+105;
+ });
+}
 const splashEffects=[];
 
 function redHitSplat(target){const origin=target.position.clone().add(new THREE.Vector3(0,.28,0));const group=new THREE.Group();const red=new THREE.MeshBasicMaterial({color:0xb51f2b,transparent:true,opacity:.9,side:THREE.DoubleSide});const darkRed=new THREE.MeshBasicMaterial({color:0x751622,transparent:true,opacity:.82,side:THREE.DoubleSide});for(let i=0;i<9;i++){const angle=i*Math.PI*2/9+(Math.random()-.5)*.35, length=.18+Math.random()*.24, dot=new THREE.Mesh(new THREE.CircleGeometry(.045+Math.random()*.035,7),i%3===0?darkRed:red);dot.position.set(Math.cos(angle)*length,Math.sin(angle)*length,.015);dot.rotation.z=angle;group.add(dot);}const center=new THREE.Mesh(new THREE.CircleGeometry(.09,10),darkRed);group.add(center);group.position.copy(origin);group.quaternion.copy(camera.quaternion);scene.add(group);const ring=new THREE.Mesh(new THREE.RingGeometry(.13,.2,18),new THREE.MeshBasicMaterial({color:0xd33b42,transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.position.copy(origin);ring.quaternion.copy(camera.quaternion);scene.add(ring);const startedAt=performance.now();function fade(){const age=(performance.now()-startedAt)/1000;if(age>.42){scene.remove(group,ring);group.traverse(o=>{if(o.material)o.material.dispose();if(o.geometry)o.geometry.dispose();});ring.material.dispose();ring.geometry.dispose();return;}group.scale.setScalar(1+age*.7);group.children.forEach(o=>o.material.opacity=Math.max(0,.9*(1-age/.42)));ring.scale.setScalar(1+age*2.8);ring.material.opacity=Math.max(0,.9*(1-age/.42));requestAnimationFrame(fade);}requestAnimationFrame(fade);}
@@ -359,7 +436,7 @@ document.addEventListener("keydown",e=>{keys[e.code]=true;if(!started)return;if(
 renderer.domElement.addEventListener("click",e=>{if(!started||e.button!==0)return;if(!locked)renderer.domElement.requestPointerLock?.();if(selectedWeapon==="rifle")shootSeal();else toast("HARPOON EQUIPPED — PRESS G TO THROW");});
 function animate(t){
  requestAnimationFrame(animate);
- const dt=Math.min(.04,(t-(animate.last||t))/1000);animate.last=t;
+ const dt=Math.min(.04,(t-(animate.last||t))/1000);animate.last=t;updateSky(dt,t);
  if(started){
   const throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0),rudder=(keys.KeyD?1:0)-(keys.KeyA?1:0);
   // Outboard handling: throttle builds momentum, neutral coasts, and reverse has less thrust.
