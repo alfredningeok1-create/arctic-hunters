@@ -470,16 +470,20 @@ function updateBulletProjectiles(dt){
   bulletSegment.subVectors(b.position,previous);
   const segmentLengthSq=bulletSegment.lengthSq();
   let chosen=null,chosenType="",chosenPart="body",best=Infinity,impact=null;
-  const check=(obj,type,radius)=>{
+  const check=(obj,type,radius,center=null,part="body")=>{
    if(!obj.visible||obj.userData.state!=="swimming")return;
-   obj.getWorldPosition(bulletToTarget);
-   const t=segmentLengthSq>0?THREE.MathUtils.clamp(bulletToTarget.sub(previous).dot(bulletSegment)/segmentLengthSq,0,1):0;
-   bulletClosest.copy(previous).addScaledVector(bulletSegment,t);
+   if(center)center.getWorldPosition(bulletToTarget);else obj.getWorldPosition(bulletToTarget);
+   const hitT=segmentLengthSq>0?THREE.MathUtils.clamp(bulletToTarget.clone().sub(previous).dot(bulletSegment)/segmentLengthSq,0,1):0;
+   bulletClosest.copy(previous).addScaledVector(bulletSegment,hitT);
    const dSq=bulletClosest.distanceToSquared(bulletToTarget);
-   if(dSq<radius*radius&&t<best){best=t;chosen=obj;chosenType=type;chosenPart=part;impact=bulletClosest.clone();}
+   if(dSq<radius*radius&&hitT<best){best=hitT;chosen=obj;chosenType=type;chosenPart=part;impact=bulletClosest.clone();}
   };
-  for(const seal of localSeals){const size=seal.scale.x||1;check(seal,"seal",.88*size);check(seal,"seal",.46*size,seal.userData.head,"head");}
-  for(const walrus of localWalruses)check(walrus,"walrus",1.05);
+  for(const seal of localSeals){
+   const size=seal.scale.x||1;
+   check(seal,"seal",.82*size,null,"body");
+   check(seal,"seal",.48*size,seal.userData.head,"head");
+  }
+  for(const walrus of localWalruses)check(walrus,"walrus",1.05,null,"body");
   if(chosen){scene.remove(b.mesh);liveBullets.splice(i,1);applyBulletHit(chosen,chosenType,impact,chosenPart);continue;}
   if(b.position.y<-.8||b.age>3.2||b.position.distanceToSquared(b.origin)>62500){
    const rayDirection=b.velocity.clone().normalize();
