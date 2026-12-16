@@ -29,9 +29,9 @@ for(let i=0;i<92;i++){
 }
 // One continuous, extra-long Arctic gravel beach based on the shoreline reference photo.
 const beachGroup=new THREE.Group();
-const sandMat=new THREE.MeshStandardMaterial({color:0x776d5b,roughness:1});
-const pebbleMat=new THREE.MeshStandardMaterial({color:0x5c584f,roughness:1});
-const wetSandMat=new THREE.MeshStandardMaterial({color:0x494d49,roughness:1});
+const sandMat=new THREE.MeshStandardMaterial({color:0x514e48,roughness:1});
+const pebbleMat=new THREE.MeshStandardMaterial({color:0x45433f,roughness:1});
+const wetSandMat=new THREE.MeshStandardMaterial({color:0x343a39,roughness:1});
 const beachShape=new THREE.Shape();
 beachShape.moveTo(-150,-92);
 beachShape.bezierCurveTo(-92,-98,82,-97,150,-87);
@@ -54,9 +54,12 @@ const roofMat=new THREE.MeshStandardMaterial({color:0x303a3d,roughness:.95});
 const trimMat=new THREE.MeshStandardMaterial({color:0xe3dfd1,roughness:.8});
 const roadMat=new THREE.MeshStandardMaterial({color:0x555653,roughness:1});
 const road=new THREE.Mesh(new THREE.PlaneGeometry(286,5),roadMat);
-road.rotation.x=-Math.PI/2;road.position.set(0,.17,-67);beachGroup.add(road);
-for(let i=0;i<10;i++){
- const x=-126+i*28+(i%2?3:-3),z=-52-(i%3)*13;
+road.rotation.x=-Math.PI/2;road.position.set(0,.17,-42);beachGroup.add(road);
+// Raised tundra bank; the small settlement sits together at one end of the shore.
+const tundraBank=new THREE.Mesh(new THREE.BoxGeometry(128,3.8,24),new THREE.MeshStandardMaterial({color:0x625f52,roughness:1}));
+tundraBank.position.set(-91,1.75,-68);beachGroup.add(tundraBank);
+for(let i=0;i<7;i++){
+ const x=-145+i*16+(i%2?2:-2),z=-65-(i%3)*3;
  const w=9+(i%3)*1.8,d=7+(i%2)*2;
  const wallMat=i%3===0?townMat:(i%3===1?blueTownMat:paleTownMat);
  const cabin=new THREE.Group();
@@ -67,15 +70,19 @@ for(let i=0;i<10;i++){
   const win=new THREE.Mesh(new THREE.BoxGeometry(1.65,1.35,.16),trimMat);win.position.set(side*w*.27,3.5,d/2+.09);cabin.add(win);
   const pane=new THREE.Mesh(new THREE.BoxGeometry(1.25,1,.18),blueTownMat);pane.position.set(side*w*.27,3.5,d/2+.16);cabin.add(pane);
  }
- cabin.position.set(x,.16,z);beachGroup.add(cabin);
+ cabin.position.set(x,3.65,z);beachGroup.add(cabin);
 }
-for(let i=0;i<6;i++){
+for(let i=0;i<4;i++){
  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,7,6),roofMat);
- pole.position.set(-105+i*42,3.6,-70);beachGroup.add(pole);
- const lamp=new THREE.Mesh(new THREE.SphereGeometry(.32,8,8),trimMat);lamp.position.set(-105+i*42,7.2,-70);beachGroup.add(lamp);
+ pole.position.set(-142+i*22,7.1,-81);beachGroup.add(pole);
+ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.32,8,8),trimMat);lamp.position.set(-142+i*22,10.7,-81);beachGroup.add(lamp);
 }
-const dock=new THREE.Mesh(new THREE.BoxGeometry(4,.45,24),new THREE.MeshStandardMaterial({color:0x66594a,roughness:1}));
-dock.position.set(95,.22,-4);beachGroup.add(dock);
+// Faint parallel vehicle tracks pressed into the broad gravel foreshore.
+const trackMat=new THREE.MeshBasicMaterial({color:0x343633,transparent:true,opacity:.42});
+for(let t=0;t<4;t++){
+ const groove=new THREE.Mesh(new THREE.PlaneGeometry(286,.32),trackMat);
+ groove.rotation.x=-Math.PI/2;groove.position.set(0,.155,4+t*2.1);beachGroup.add(groove);
+}
 for(let i=0;i<1500;i++){
  const r=.07+Math.random()*.2,pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0),i%5===0?iceBaseMat:pebbleMat);
  pebble.scale.set(1.35,.42,.82);pebble.position.set((Math.random()-.5)*298,.19+Math.random()*.035,-25+Math.random()*39);
