@@ -195,8 +195,34 @@ const stock=new THREE.Mesh(new THREE.BoxGeometry(.13,.13,.36),woodMat);stock.pos
 const sight=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,.16),gunMat);sight.position.set(0,.11,-.27);weapon.add(sight);
 const scopeTube=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.38,16),new THREE.MeshStandardMaterial({color:0x17252b,metalness:.85,roughness:.22}));scopeTube.rotation.x=Math.PI/2;scopeTube.position.set(0,.16,-.34);weapon.add(scopeTube);const scopeLens=new THREE.Mesh(new THREE.CircleGeometry(.066,20),new THREE.MeshStandardMaterial({color:0x6f9da2,metalness:.55,roughness:.12,transparent:true,opacity:.72}));scopeLens.position.set(0,.16,-.535);weapon.add(scopeLens);weapon.position.set(.42,-.34,-.58);camera.add(weapon);scene.add(camera);let aiming=false;
 const muzzle=new THREE.PointLight(0xffc36b,0,5);muzzle.position.set(0,.02,-.84);weapon.add(muzzle);
-let audioCtx=null,engineOsc=null,engineGain=null,engineRumble=null,engineRumbleGain=null,iceNoise=null,iceFilter=null,iceGain=null,iceLfo=null,iceLfoGain=null;
-function initAudio(){if(audioCtx){audioCtx.resume();return;}audioCtx=new (window.AudioContext||window.webkitAudioContext)();engineOsc=audioCtx.createOscillator();engineOsc.type="sawtooth";engineOsc.frequency.value=48;engineGain=audioCtx.createGain();engineGain.gain.value=.0001;engineOsc.connect(engineGain).connect(audioCtx.destination);engineOsc.start();engineRumble=audioCtx.createOscillator();engineRumble.type="triangle";engineRumble.frequency.value=26;engineRumbleGain=audioCtx.createGain();engineRumbleGain.gain.value=.0001;engineRumble.connect(engineRumbleGain).connect(audioCtx.destination);engineRumble.start();scheduleSealCall();const buffer=audioCtx.createBuffer(1,audioCtx.sampleRate*2,audioCtx.sampleRate),samples=buffer.getChannelData(0);for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*(.35+Math.random()*.65);iceNoise=audioCtx.createBufferSource();iceNoise.buffer=buffer;iceNoise.loop=true;iceFilter=audioCtx.createBiquadFilter();iceFilter.type="bandpass";iceFilter.frequency.value=850;iceFilter.Q.value=.7;iceGain=audioCtx.createGain();iceGain.gain.value=.0001;iceNoise.connect(iceFilter).connect(iceGain).connect(audioCtx.destination);iceNoise.start();iceLfo=audioCtx.createOscillator();iceLfo.type="sine";iceLfo.frequency.value=3.2;iceLfoGain=audioCtx.createGain();iceLfoGain.gain.value=230;iceLfo.connect(iceLfoGain).connect(iceFilter.frequency);iceLfo.start();audioCtx.resume();}
+let audioCtx=null,engineOsc=null,engineGain=null,engineTone=null,engineToneGain=null,engineNoise=null,engineNoiseFilter=null,engineNoiseGain=null,enginePulse=null,enginePulseGain=null,iceNoise=null,iceFilter=null,iceGain=null,iceLfo=null,iceLfoGain=null;
+function initAudio(){
+ if(audioCtx){audioCtx.resume();return;}
+ audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+ // Layered four-stroke outboard character: low combustion thrum, upper motor harmonics,
+ // and a filtered propeller/water rush that grows with throttle.
+ engineOsc=audioCtx.createOscillator();engineOsc.type="sawtooth";engineOsc.frequency.value=44;
+ const lowPass=audioCtx.createBiquadFilter();lowPass.type="lowpass";lowPass.frequency.value=520;lowPass.Q.value=.65;
+ engineGain=audioCtx.createGain();engineGain.gain.value=.0001;engineOsc.connect(lowPass).connect(engineGain).connect(audioCtx.destination);engineOsc.start();
+ engineTone=audioCtx.createOscillator();engineTone.type="triangle";engineTone.frequency.value=86;
+ engineToneGain=audioCtx.createGain();engineToneGain.gain.value=.0001;engineTone.connect(engineToneGain).connect(audioCtx.destination);engineTone.start();
+ const nbuf=audioCtx.createBuffer(1,audioCtx.sampleRate*2,audioCtx.sampleRate),ns=nbuf.getChannelData(0);
+ for(let i=0;i<ns.length;i++)ns[i]=(Math.random()*2-1)*.42;
+ engineNoise=audioCtx.createBufferSource();engineNoise.buffer=nbuf;engineNoise.loop=true;
+ engineNoiseFilter=audioCtx.createBiquadFilter();engineNoiseFilter.type="bandpass";engineNoiseFilter.frequency.value=420;engineNoiseFilter.Q.value=.72;
+ engineNoiseGain=audioCtx.createGain();engineNoiseGain.gain.value=.0001;engineNoise.connect(engineNoiseFilter).connect(engineNoiseGain).connect(audioCtx.destination);engineNoise.start();
+ enginePulse=audioCtx.createOscillator();enginePulse.type="sine";enginePulse.frequency.value=24;
+ enginePulseGain=audioCtx.createGain();enginePulseGain.gain.value=.0001;enginePulse.connect(enginePulseGain).connect(engineNoiseGain.gain);enginePulse.start();
+ scheduleSealCall();
+ const buffer=audioCtx.createBuffer(1,audioCtx.sampleRate*2,audioCtx.sampleRate),samples=buffer.getChannelData(0);
+ for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*(.35+Math.random()*.65);
+ iceNoise=audioCtx.createBufferSource();iceNoise.buffer=buffer;iceNoise.loop=true;
+ iceFilter=audioCtx.createBiquadFilter();iceFilter.type="bandpass";iceFilter.frequency.value=850;iceFilter.Q.value=.7;
+ iceGain=audioCtx.createGain();iceGain.gain.value=.0001;iceNoise.connect(iceFilter).connect(iceGain).connect(audioCtx.destination);iceNoise.start();
+ iceLfo=audioCtx.createOscillator();iceLfo.type="sine";iceLfo.frequency.value=3.2;
+ iceLfoGain=audioCtx.createGain();iceLfoGain.gain.value=230;iceLfo.connect(iceLfoGain).connect(iceFilter.frequency);iceLfo.start();
+ audioCtx.resume();
+}
 
 let sealCallTimer=null;
 function playSealCall(){if(!audioCtx||!started)return;const now=audioCtx.currentTime,duration=.45+Math.random()*.5,base=125+Math.random()*90,osc=audioCtx.createOscillator(),harm=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain(),vib=audioCtx.createOscillator(),vibGain=audioCtx.createGain();osc.type="sawtooth";harm.type="sine";osc.frequency.setValueAtTime(base,now);osc.frequency.exponentialRampToValueAtTime(base*.72,now+duration);harm.frequency.setValueAtTime(base*.5,now);harm.frequency.exponentialRampToValueAtTime(base*.42,now+duration);vib.frequency.value=6;vibGain.gain.value=base*.025;vib.connect(vibGain).connect(osc.frequency);filter.type="lowpass";filter.frequency.value=700;gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.025,now+.07);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);osc.connect(filter);harm.connect(filter);filter.connect(gain).connect(audioCtx.destination);osc.start(now);harm.start(now);vib.start(now);osc.stop(now+duration+.02);harm.stop(now+duration+.02);vib.stop(now+duration+.02);}
@@ -227,7 +253,22 @@ function soundShot(){
  boltGain.gain.setValueAtTime(.0001,now);boltGain.gain.setValueAtTime(.0001,now+.265);boltGain.gain.exponentialRampToValueAtTime(.12,now+.285);boltGain.gain.exponentialRampToValueAtTime(.0001,now+.39);
  boltNoise.connect(boltFilter).connect(boltGain).connect(ctx.destination);boltNoise.start(now+.27);
 }
-function updateEngineSound(){if(!audioCtx)return;const power=Math.min(1,Math.abs(velocity)/8);engineOsc.frequency.setTargetAtTime(38+power*92,audioCtx.currentTime,.12);engineGain.gain.setTargetAtTime(.009+power*.028,audioCtx.currentTime,.18);engineRumble.frequency.setTargetAtTime(24+power*18,audioCtx.currentTime,.2);engineRumbleGain.gain.setTargetAtTime(.006+power*.022,audioCtx.currentTime,.22);let nearest=1e6;for(const ice of iceFields){const d=Math.hypot(boat.position.x-ice.x,boat.position.z-ice.z)-ice.radius;if(d<nearest)nearest=d;}const scrape=power>0.04&&nearest<3.8?Math.max(0,1-nearest/3.8)*Math.min(1,power*2):0;iceGain.gain.setTargetAtTime(scrape*.075,audioCtx.currentTime,.08);iceFilter.frequency.setTargetAtTime(500+scrape*1250+power*180,audioCtx.currentTime,.09);iceLfo.frequency.setTargetAtTime(2.5+scrape*9,audioCtx.currentTime,.12);}
+function updateEngineSound(){
+ if(!audioCtx)return;
+ const power=Math.min(1,Math.abs(velocity)/8),now=audioCtx.currentTime;
+ engineOsc.frequency.setTargetAtTime(43+power*57,now,.1);
+ engineTone.frequency.setTargetAtTime(82+power*118,now,.12);
+ enginePulse.frequency.setTargetAtTime(22+power*28,now,.08);
+ engineGain.gain.setTargetAtTime(.012+power*.055,now,.16);
+ engineToneGain.gain.setTargetAtTime(.003+power*.018,now,.16);
+ engineNoiseGain.gain.setTargetAtTime(.004+power*.026,now,.2);
+ engineNoiseFilter.frequency.setTargetAtTime(330+power*1150,now,.18);
+ let nearest=1e6;for(const ice of iceFields){const d=Math.hypot(boat.position.x-ice.x,boat.position.z-ice.z)-ice.radius;if(d<nearest)nearest=d;}
+ const scrape=power>0.04&&nearest<3.8?Math.max(0,1-nearest/3.8)*Math.min(1,power*2):0;
+ iceGain.gain.setTargetAtTime(scrape*.075,now,.08);
+ iceFilter.frequency.setTargetAtTime(500+scrape*1250+power*180,now,.09);
+ iceLfo.frequency.setTargetAtTime(2.5+scrape*9,now,.12);
+}
 
 const weatherTypes=["CLEAR","SNOW","RAIN","ARCTIC FOG","STORM"];let weatherIndex=0;
 const weatherGeo=new THREE.BufferGeometry(),weatherCount=850,weatherPositions=new Float32Array(weatherCount*3);
