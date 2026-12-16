@@ -514,7 +514,7 @@ function animate(t){
    if(owner){boat.position.set(owner.x,-.3+oceanWave(owner.x,owner.z,t)*.035,owner.z);boat.rotation.y=owner.rot||0;}
    const seatEye=boat.localToWorld(new THREE.Vector3(.48,1.42,-1.68));
    camera.position.copy(seatEye);camera.rotation.order="YXZ";camera.rotation.set(pitch,boatHeading+lookYaw,boat.rotation.z*.65);
-   camera.fov=aiming?24:68;camera.updateProjectionMatrix();weapon.visible=selectedWeapon==="rifle"&&!aiming;boat.visible=!aiming;
+   document.querySelector("#scopeOverlay")?.classList.toggle("active",aiming&&selectedWeapon==="rifle");camera.fov=aiming?24:68;camera.updateProjectionMatrix();weapon.visible=selectedWeapon==="rifle"&&!aiming;boat.visible=!aiming;
   }else if(onFoot){
    const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0),speed=4.1;
    const dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed*dt,dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*speed*dt,nx=playerPosition.x+dx,nz=playerPosition.z+dz;
