@@ -158,7 +158,7 @@ function makeSeal(x,z,id){
  const spotMat=new THREE.MeshStandardMaterial({color:0x899393,roughness:1});
  for(let i=0;i<22;i++){const a=i*2.399,spot=new THREE.Mesh(new THREE.SphereGeometry(.035+(i%3)*.012,7,5),spotMat);spot.scale.set(1,.45,1);spot.position.set(Math.sin(a)*.48,.22+Math.cos(a*1.7)*.16,Math.cos(a)*.78);g.add(spot);}
  const tail=new THREE.Mesh(new THREE.ConeGeometry(.18,.52,10),skin);tail.rotation.x=Math.PI/2;tail.position.set(0,-.02,1.27);g.add(tail);
- const lengthFeet=6;g.scale.setScalar(1);g.position.set(x,-.1,z);g.userData={id,state:"swimming",head,eyes,lengthFeet,health:2,maxHealth:2,homeX:x,homeZ:z,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55,fleeBlend:0};scene.add(g);sealMeshes.set(id,g);localSeals.push(g);return g;
+ const lengthFeet=6;g.scale.setScalar(1);g.position.set(x,-.42,z);g.userData={id,state:"swimming",head,eyes,lengthFeet,health:2,maxHealth:2,homeX:x,homeZ:z,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55,fleeBlend:0};scene.add(g);sealMeshes.set(id,g);localSeals.push(g);return g;
 }
 for(let i=0;i<6;i++){let a=i*2.4+.7,r=82+(i%3)*24;makeSeal(Math.cos(a)*r,Math.sin(a)*r,"seal-"+i);}
 const localWalruses=[],walrusMeshes=new Map();
@@ -644,7 +644,7 @@ function animate(t){
    const heading=near?away+Math.sin(u.turn*.7+u.phase)*.16:wander;
    const woundedFlee=!!u.woundedEscape,stamina=u.stamina??100,staminaFactor=.48+(stamina/100)*.52,swim=u.speed*(1+u.fleeBlend*1.15)*(woundedFlee?1.22:1)*staminaFactor;
    s.rotation.y=heading;s.rotation.z=Math.sin(t*.0011+u.phase)*.035;s.rotation.x=Math.cos(t*.0013+u.phase)*.018;
-   const surfaceY=-(u.lengthFeet||6)/6*.28;
+   const surfaceY=-.42;
    if(!u.diveMode&&t>(u.nextDiveAt||0)){
     u.diveMode="submerge";u.diveStart=t;u.diveDuration=4500+Math.random()*6500;u.diveFromY=s.position.y;
    }
@@ -669,7 +669,7 @@ function animate(t){
     if(p>=1){u.diveMode="";s.position.y=surfaceY;u.nextDiveAt=t+6000+Math.random()*14000;}
    }else{
     s.position.x+=Math.sin(heading)*swim*dt;s.position.z+=Math.cos(heading)*swim*dt;
-    s.position.y=surfaceY+oceanWave(s.position.x,s.position.z,t)*.12+Math.sin(t*.0016+u.phase)*.055;
+    s.position.y=surfaceY+oceanWave(s.position.x,s.position.z,t)*.045+Math.sin(t*.0016+u.phase)*.018;
    }
   }
   updateEngineSound();
