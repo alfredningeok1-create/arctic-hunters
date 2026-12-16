@@ -172,7 +172,7 @@ function makeWalrus(x,z,id){
 }
 for(let i=0;i<4;i++){const ice=iceFields[(i*19+11)%iceFields.length];makeWalrus(ice.x+(i%2?-.55:.55),ice.z+(i%3-.8)*.42,"walrus-"+i);}
 
-let yaw=0,pitch=0,started=false,locked=false,velocity=0,rudderAngle=0,lastSend=0,onFoot=false;const playerPosition=new THREE.Vector3(),keys={},toastEl=document.querySelector("#toast");
+let yaw=0,pitch=0,boatHeading=0,started=false,locked=false,velocity=0,rudderAngle=0,lastSend=0,onFoot=false,gunnerSeat=false;const playerPosition=new THREE.Vector3(),keys={},toastEl=document.querySelector("#toast");
 const weapon=new THREE.Group();const gunMat=new THREE.MeshStandardMaterial({color:0x26343a,metalness:.72,roughness:.32}),woodMat=new THREE.MeshStandardMaterial({color:0x71543a,roughness:.72});
 const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.78,16),gunMat);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.02,-.42);weapon.add(barrel);const muzzleBrake=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.12,12),gunMat);muzzleBrake.rotation.x=Math.PI/2;muzzleBrake.position.set(0,.02,-.84);weapon.add(muzzleBrake);const foregrip=new THREE.Mesh(new THREE.BoxGeometry(.12,.13,.22),woodMat);foregrip.position.set(0,-.09,-.37);weapon.add(foregrip);const magazine=new THREE.Mesh(new THREE.BoxGeometry(.11,.22,.16),gunMat);magazine.position.set(0,-.18,-.1);weapon.add(magazine);const triggerGuard=new THREE.Mesh(new THREE.TorusGeometry(.065,.012,6,14),gunMat);triggerGuard.position.set(0,-.12,.01);weapon.add(triggerGuard);const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.18,8),gunMat);bolt.rotation.z=Math.PI/2;bolt.position.set(.1,.025,-.1);weapon.add(bolt);
 const receiver=new THREE.Mesh(new THREE.BoxGeometry(.16,.15,.32),gunMat);receiver.position.set(0,-.025,-.12);weapon.add(receiver);
@@ -340,7 +340,7 @@ function connect(){
   if(m.type==="welcome"){myId=m.id;roomId=m.roomId;roomJoined=true;document.querySelector("#serverStatus").textContent=m.created?"YOUR SERVER IS READY":"JOINED SERVER";applySnapshot(m.snapshot);}
   if(m.type==="snapshot")applySnapshot(m);if(m.type==="serverList"){serverList=m.servers||[];renderServerList();}
   if(m.type==="playerState"||m.type==="join"){const p=m.player;if(p.id!==myId){const ix=lobbyPlayers.findIndex(x=>x.id===p.id);if(ix<0)lobbyPlayers.push(p);else lobbyPlayers[ix]=p;updateOther(p);renderLobby();}}
-  if(m.type==="boardResult"){if(m.ok){boatRole=m.role;joinedBoatId=m.boatId;passengerViewYaw=0;toast(boatRole==="passenger"?"PASSENGER SEAT RESERVED":"YOUR BOAT IS READY");}else{toast(m.reason||"Could not join that boat");started=false;document.querySelector("#intro").classList.remove("hidden");document.querySelector("#hud").classList.add("hidden");}}
+  if(m.type==="boardResult"){if(m.ok){boatRole=m.role;joinedBoatId=m.boatId;passengerViewYaw=0;gunnerSeat=false;toast(boatRole==="passenger"?"PASSENGER SEAT RESERVED":"YOUR BOAT IS READY");}else{toast(m.reason||"Could not join that boat");started=false;document.querySelector("#intro").classList.remove("hidden");document.querySelector("#hud").classList.add("hidden");}}
   if(m.type==="leave"){lobbyPlayers=lobbyPlayers.filter(p=>p.id!==m.id);let b=otherBoats.get(m.id);if(b){scene.remove(b.group);otherBoats.delete(m.id);}renderLobby();}
   if(m.type==="sealUpdate")setSealState(m.seal.id,m.seal.state);
   if(m.type==="walrusUpdate")setWalrusState(m.walrus.id,m.walrus.state);
@@ -348,7 +348,7 @@ function connect(){
   if(m.type==="roomError"){toast(m.reason);document.querySelector("#serverStatus").textContent=m.reason;started=false;document.querySelector("#intro").classList.remove("hidden");document.querySelector("#hud").classList.add("hidden");}if(m.type==="full")toast("SERVER FULL — 15 PLAYERS");
  });
  function applySnapshot(s){
-  lobbyPlayers=s.players||[];lobbyPlayers.forEach(p=>{if(p.id!==myId)updateOther(p);});if(boatRole==="passenger"&&joinedBoatId){const owner=lobbyPlayers.find(p=>p.id===joinedBoatId);if(owner){boat.position.set(owner.x,-.3,owner.z);boat.rotation.y=owner.rot||0;yaw=(owner.rot||0)+passengerViewYaw;}}
+  lobbyPlayers=s.players||[];lobbyPlayers.forEach(p=>{if(p.id!==myId)updateOther(p);});if(boatRole==="passenger"&&joinedBoatId){const owner=lobbyPlayers.find(p=>p.id===joinedBoatId);if(owner){boat.position.set(owner.x,-.3,owner.z);boat.rotation.y=owner.rot||0;boatHeading=owner.rot||0;yaw=(owner.rot||0)+passengerViewYaw;}}
   (s.seals||[]).forEach(s=>setSealState(s.id,s.state));(s.walruses||[]).forEach(w=>setWalrusState(w.id,w.state));
   document.querySelector("#crew").textContent=lobbyPlayers.length+" / 15";renderLobby();
  }
@@ -498,7 +498,11 @@ function shootSeal(){
  toast("SHOT FIRED — BULLET DROP ACTIVE");
 }
 function knifeHarvest(){harvestAtIce();}
-document.addEventListener("keydown",e=>{keys[e.code]=true;if(!started)return;if(e.code==="KeyF"){net?.send({type:"action",action:"flare"});toast("FLARE LAUNCHED");}if(e.code==="KeyE"){if(boatRole==="passenger"){toast("YOU ARE RIDING AS A PASSENGER — THE DRIVER CONTROLS THE BOAT");return;}if(towRig?.floatOnly){const d=Math.hypot(boat.position.x-towRig.floatPosition.x,boat.position.z-towRig.floatPosition.z);if(d<5.5){scene.remove(towRig.mesh,towRig.buoy,towRig.rope);towRig=null;toast("HARPOON FLOAT RETRIEVED — HARPOON READY");document.querySelector("#objective").textContent="Harpoon recovered · ready to throw";}else toast("FLOAT IS TOO FAR — DRIVE CLOSER TO RETRIEVE IT");return;}if(onFoot){const d=Math.hypot(playerPosition.x-boat.position.x,playerPosition.z-boat.position.z);if(d<4.8){onFoot=false;velocity=0;toast("BACK ABOARD — PRESS W TO DRIVE");document.querySelector("#objective").textContent="Explore the Arctic ice";}else toast("BOAT IS TOO FAR — WALK BACK TO IT");return;}let nearest=null,nearestD=1e9;for(const ice of iceFields){const d=Math.hypot(boat.position.x-ice.x,boat.position.z-ice.z);if(d<ice.radius+4.8&&d<nearestD){nearest=ice;nearestD=d;}}if(nearest){const dx=boat.position.x-nearest.x,dz=boat.position.z-nearest.z,len=Math.max(.001,Math.hypot(dx,dz));const lx=dx/len*.78,lz=dz/len*.78,co=Math.cos(nearest.rotation||0),si=Math.sin(nearest.rotation||0),localX=lx*co+lz*si,localZ=-lx*si+lz*co;playerPosition.set(nearest.x+localX*nearest.sx*.78,0,nearest.z+localZ*nearest.sz*.78);onFoot=true;velocity=0;toast("ON THE ICE — WASD TO WALK · E TO BOARD");document.querySelector("#objective").textContent="Explore the ice · return to the boat to board";return;}let t=nearestSeal(22,"swimming");if(t){toast("WILDLIFE SCANNED");document.querySelector("#objective").textContent="Wildlife sighted";}else toast("DRIVE CLOSER TO AN ICE FLOE TO GET OUT");}if(e.code==="Digit1")switchWeapon("rifle");if(e.code==="Digit2")switchWeapon("harpoon");if(e.code==="KeyG"&&selectedWeapon==="harpoon")fireHarpoon();if(e.code==="KeyR")beginTow();if(e.code==="KeyH")knifeHarvest();if(e.code==="KeyT")cycleWeather();if(e.code==="Escape"&&locked)document.exitPointerLock();});document.addEventListener("keyup",e=>keys[e.code]=false);
+document.addEventListener("keydown",e=>{keys[e.code]=true;if(!started)return;if(e.code==="KeyV"&&!e.repeat&&boatRole==="driver"&&!onFoot){gunnerSeat=!gunnerSeat;aiming=false;yaw=boatHeading;toast(gunnerSeat?"FRONT GUNNER SEAT — RIFLE / HARPOON READY":"DRIVER SEAT — W A S D TO DRIVE");document.querySelector("#objective").textContent=gunnerSeat?"Shoot from the front passenger bench · V to return to driving":"Drive the Lund · V to switch to the front gunner seat";}if(e.code==="KeyF"){net?.send({type:"action",action:"flare"});toast("FLARE LAUNCHED");}if(e.code==="KeyE"){if(boatRole==="passenger"){toast("YOU ARE RIDING AS A PASSENGER — THE DRIVER CONTROLS THE BOAT");return;}if(towRig?.floatOnly){const d=Math.hypot(boat.position.x-towRig.floatPosition.x,boat.position.z-towRig.floatPosition.z);if(d<5.5){scene.remove(towRig.mesh,towRig.buoy,towRig.rope);towRig=null;toast("HARPOON FLOAT RETRIEVED — HARPOON READY");document.querySelector("#objective").textContent="Harpoon recovered · ready to throw";}else toast("FLOAT IS TOO FAR — DRIVE CLOSER TO RETRIEVE IT");return;}if(onFoot){const d=Math.hypot(playerPosition.x-boat.position.x,playerPosition.z-boat.position.z);if(d<4.8){onFoot=false;velocity=0;toast("BACK ABOARD — PRESS W TO DRIVE");document.querySelector("#objective").textContent="Explore the Arctic ice";}else toast("BOAT IS TOO FAR — WALK BACK TO IT");return;}let nearest=null,nearestD=1e9;for(const ice of iceFields){const d=Math.hypot(boat.position.x-ice.x,boat.position.z-ice.z);if(d<ice.radius+4.8&&d<nearestD){nearest=ice;nearestD=d;}}if(nearest){const dx=boat.position.x-nearest.x,dz=boat.position.z-nearest.z,len=Math.max(.001,Math.hypot(dx,dz));const lx=dx/len*.78,lz=dz/len*.78,co=Math.cos(nearest.rotation||0),si=Math.sin(nearest.rotation||0),localX=lx*co+lz*si,localZ=-lx*si+lz*co;playerPosition.set(nearest.x+localX*nearest.sx*.78,0,nearest.z+localZ*nearest.sz*.78);onFoot=true;velocity=0;toast("ON THE ICE — WASD TO WALK · E TO BOARD");document.querySelector("#objective").textContent="Explore the ice · return to the boat to board";return;}let t=nearestSeal(22,"swimming");if(t){toast("WILDLIFE SCANNED");document.querySelector("#objective").textContent="Wildlife sighted";}else toast("DRIVE CLOSER TO AN ICE FLOE TO GET OUT");}if(e.code==="Digit1")switchWeapon("rifle");if(e.code==="Digit2")switchWeapon("harpoon");if(e.code==="KeyG"&&selectedWeapon==="harpoon")fireHarpoon();if(e.code==="KeyR")beginTow();if(e.code==="KeyH")knifeHarvest();if(e.code==="KeyT")cycleWeather();if(e.code==="Escape"&&locked)document.exitPointerLock();});document.addEventListener("keyup",e=>keys[e.code]=false);
+document.addEventListener("mousemove",e=>{if(!locked||!started)return;const sensitivity=.0022;if(boatRole==="passenger"){passengerViewYaw-=e.movementX*sensitivity;yaw-=e.movementX*sensitivity;}else{yaw-=e.movementX*sensitivity;}pitch=Math.max(-1.25,Math.min(1.15,pitch-e.movementY*sensitivity));});
+document.addEventListener("mousedown",e=>{if(e.button===2&&started){aiming=true;e.preventDefault();}});
+document.addEventListener("mouseup",e=>{if(e.button===2)aiming=false;});
+document.addEventListener("contextmenu",e=>e.preventDefault());
 renderer.domElement.addEventListener("click",e=>{if(!started||e.button!==0)return;if(!locked)renderer.domElement.requestPointerLock?.();if(selectedWeapon==="rifle")shootSeal();else toast("HARPOON EQUIPPED — PRESS G TO THROW");});
 function animate(t){
  requestAnimationFrame(animate);
@@ -518,7 +522,7 @@ function animate(t){
    camera.position.set(playerPosition.x,1.72+oceanWave(playerPosition.x,playerPosition.z,t)*.025,playerPosition.z);
    camera.rotation.order="YXZ";camera.rotation.set(pitch,yaw,0);camera.fov=68;camera.updateProjectionMatrix();weapon.visible=selectedWeapon==="rifle";boat.visible=true;
   }else{
-  const throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0),rudder=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+  const throttle=gunnerSeat?0:(keys.KeyW?1:0)-(keys.KeyS?1:0),rudder=gunnerSeat?0:(keys.KeyD?1:0)-(keys.KeyA?1:0);
   // Outboard handling: throttle builds momentum, neutral coasts, and reverse has less thrust.
   const forwardLimit=8.2,reverseLimit=2.25;
   const thrust=throttle>0?2.65:throttle<0?1.55:0;
@@ -567,13 +571,13 @@ function animate(t){
   }
   const nextX=boat.position.x+moveX,nextZ=boat.position.z+moveZ;
   let blocked=false;
-  if(moveIsClear(boat.position.x,boat.position.z,nextX,nextZ,yaw)){
+  if(moveIsClear(boat.position.x,boat.position.z,nextX,nextZ,boatHeading)){
    boat.position.x=nextX;boat.position.z=nextZ;
   }else{
    blocked=true;
    // Resolve each axis separately so the boat can skim an ice edge or steer through a lead.
-   const canX=moveIsClear(boat.position.x,boat.position.z,nextX,boat.position.z,yaw);
-   const canZ=moveIsClear(boat.position.x,boat.position.z,boat.position.x,nextZ,yaw);
+   const canX=moveIsClear(boat.position.x,boat.position.z,nextX,boat.position.z,boatHeading);
+   const canZ=moveIsClear(boat.position.x,boat.position.z,boat.position.x,nextZ,boatHeading);
    if(canX&&canZ){
     if(Math.abs(moveX)>Math.abs(moveZ))boat.position.x=nextX;
     else boat.position.z=nextZ;
@@ -593,7 +597,7 @@ function animate(t){
   const heave=(wave*.58+(bowWave+sternWave)*.21)*.78;
   const targetY=-.3+heave;
   boat.position.y+=(targetY-boat.position.y)*Math.min(1,dt*2.05);
-  boat.rotation.y=yaw;
+  boat.rotation.y=boatHeading;
   const wavePitch=Math.atan2(sternWave-bowWave,5)*.78;
   const waveRoll=Math.atan2(portWave-starboardWave,2.1)*.82;
   const accelerationPitch=throttle>0?-.025*speedFactor:throttle<0?.018*speedFactor:0;
@@ -601,7 +605,7 @@ function animate(t){
   boat.rotation.x+=(wavePitch+accelerationPitch-boat.rotation.x)*Math.min(1,dt*1.65);
   boat.rotation.z+=(waveRoll+steeringRoll-boat.rotation.z)*Math.min(1,dt*1.75);
   // Low seated first-person view from aft of the bow, with the boat itself visible.
-  const localEye=new THREE.Vector3(0,aiming?1.82:1.48,1.05);const eye=boat.localToWorld(localEye);
+  const localEye=gunnerSeat?new THREE.Vector3(.52,1.42,-1.68):new THREE.Vector3(0,aiming?1.82:1.48,1.05);const eye=boat.localToWorld(localEye);
   camera.position.copy(eye);camera.position.y+=Math.sin(t*.0019)*.025;
   camera.rotation.order="YXZ";camera.rotation.set(pitch+boat.rotation.x*.18,yaw,boat.rotation.z*.65+Math.sin(t*.0013)*.002);
   camera.fov=aiming?24:68;camera.updateProjectionMatrix();weapon.visible=selectedWeapon==="rifle"&&!aiming;boat.visible=!aiming;
@@ -658,7 +662,7 @@ function animate(t){
    }
   }
   updateEngineSound();
-  if(net&&t-lastSend>90){net.send({type:"state",name:document.querySelector("#callsign").value||"Explorer",x:boat.position.x,z:boat.position.z,rot:boatRole==="passenger"?passengerViewYaw:yaw,boat:selectedBoat,boatType:selectedBoat});lastSend=t;}
+  if(net&&t-lastSend>90){net.send({type:"state",name:document.querySelector("#callsign").value||"Explorer",x:boat.position.x,z:boat.position.z,rot:boatRole==="passenger"?passengerViewYaw:boatHeading,boat:selectedBoat,boatType:selectedBoat});lastSend=t;}
  }
  renderer.render(scene,camera);
 }
