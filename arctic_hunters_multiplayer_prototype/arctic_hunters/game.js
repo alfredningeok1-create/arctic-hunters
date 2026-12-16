@@ -692,7 +692,7 @@ function animate(t){
     u.submergedParts?.forEach(part=>part.visible=true);s.visible=!u.woundedEscape;
     const p=Math.min(1,(t-u.diveStart)/650);s.position.y=THREE.MathUtils.lerp(u.diveFromY??-.8,-1.45,p);
     s.position.x+=Math.sin(heading)*swim*1.15*dt;s.position.z+=Math.cos(heading)*swim*1.15*dt;
-    if(p>=1){u.diveMode="underwater";u.underwaterAt=t;s.visible=true;u.submergedParts?.forEach(part=>part.visible=true);if(u.woundedDive){sealDiveSplash(s.position.x,s.position.z,1.25);u.woundedDive=false;}}
+    if(p>=1){u.diveMode="underwater";u.underwaterAt=t;s.visible=!u.woundedEscape;u.submergedParts?.forEach(part=>part.visible=true);if(u.woundedDive){sealDiveSplash(s.position.x,s.position.z,1.25);u.woundedDive=false;}}
    }else if(u.diveMode==="underwater"){
     s.visible=!u.woundedEscape;u.submergedParts?.forEach(part=>part.visible=true);
     if(u.woundedEscape){
