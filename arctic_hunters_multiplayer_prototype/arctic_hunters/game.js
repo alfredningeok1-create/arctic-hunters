@@ -279,7 +279,7 @@ function shootSeal(){
    setSealState(seal.userData.id,"shot");net?.send({type:"action",action:"shoot",target:seal.userData.id});
    toast(headshot?"HEADSHOT — ONE HIT — HARPOON READY":"SECOND BODY HIT — SEAL DOWN — HARPOON READY");
   }else{
-   const u=seal.userData;u.hitFleeUntil=performance.now()+5200;u.diveMode="submerge";u.diveStart=performance.now();u.diveDuration=4300+Math.random()*1200;u.diveFromY=seal.position.y;u.nextDiveAt=u.diveStart+u.diveDuration+6500;u.woundedDive=true;sealDiveSplash(seal.position.x,seal.position.z,1.15);
+   const u=seal.userData;u.hitFleeUntil=performance.now()+60000;u.woundedEscape=true;u.stamina=100;u.staminaMax=100;u.staminaDrain=0;u.diveMode="submerge";u.diveStart=performance.now();u.diveDuration=60000;u.diveFromY=seal.position.y;u.nextDiveAt=u.diveStart+60000;u.woundedDive=true;seal.visible=false;sealDiveSplash(seal.position.x,seal.position.z,1.15);
    toast("BODY HIT — SEAL FLEEING — HARPOON IT BEFORE IT DIVES");
   }
  }else{setWalrusState(chosen.userData.id,"shot");net?.send({type:"action",action:"shootWalrus",target:chosen.userData.id});toast("WALRUS DOWN — HIT CONFIRMED");}
@@ -382,18 +382,26 @@ function animate(t){
    u.phase+=(Math.sin(t*.00013+u.phase)*.08)*dt;u.turn=(u.turn||0)+dt*(near?1.45:.18);
    const away=Math.atan2(-dx,-dz),wander=u.phase+Math.sin(u.turn+u.phase)*.2;
    const heading=near?away+Math.sin(u.turn*.7+u.phase)*.16:wander;
-   const woundedFlee=performance.now()<(u.hitFleeUntil||0),swim=u.speed*(1+u.fleeBlend*3.4)*(woundedFlee?3.8:1);
+   const woundedFlee=!!u.woundedEscape,stamina=u.stamina??100,staminaFactor=.48+(stamina/100)*.52,swim=u.speed*(1+u.fleeBlend*1.15)*(woundedFlee?1.22:1)*staminaFactor;
    s.rotation.y=heading;s.rotation.z=Math.sin(t*.0011+u.phase)*.035;s.rotation.x=Math.cos(t*.0013+u.phase)*.018;
    if(!u.diveMode&&near&&dist<19&&t>(u.nextDiveAt||0)){
     u.diveMode="submerge";u.diveStart=t;u.diveDuration=2700+Math.random()*1700;u.diveFromY=s.position.y;u.nextDiveAt=t+9000+Math.random()*5000;
    }
    if(u.diveMode==="submerge"){
-    const p=Math.min(1,(t-u.diveStart)/520);s.position.y=THREE.MathUtils.lerp(u.diveFromY??-.15,-1.45,p);
-    s.position.x+=Math.sin(heading)*swim*1.65*dt;s.position.z+=Math.cos(heading)*swim*1.65*dt;
+    const p=Math.min(1,(t-u.diveStart)/650);s.position.y=THREE.MathUtils.lerp(u.diveFromY??-.15,-1.45,p);
+    s.position.x+=Math.sin(heading)*swim*1.15*dt;s.position.z+=Math.cos(heading)*swim*1.15*dt;
     if(p>=1){u.diveMode="underwater";u.underwaterAt=t;s.visible=false;if(u.woundedDive){sealDiveSplash(s.position.x,s.position.z,1.25);u.woundedDive=false;}}
    }else if(u.diveMode==="underwater"){
-    s.position.x+=Math.sin(heading)*swim*1.45*dt;s.position.z+=Math.cos(heading)*swim*1.45*dt;
-    if(t-u.underwaterAt>u.diveDuration){u.diveMode="surface";u.surfaceStart=t;s.visible=true;s.position.y=-1.45;sealDiveSplash(s.position.x,s.position.z,.9);}
+    s.visible=false;
+    if(u.woundedEscape){
+     const chased=dist<34,drain=chased?2.0:0.55;u.stamina=Math.max(0,(u.stamina??100)-drain*dt);const tired=1-(u.stamina/100);
+     s.position.x+=Math.sin(heading)*swim*.72*dt;s.position.z+=Math.cos(heading)*swim*.72*dt;
+     const baseDive=60000,shorter=baseDive*(1-.68*tired);u.diveDuration=Math.max(19000,shorter);
+     if(t-u.underwaterAt>u.diveDuration){u.diveMode="surface";u.surfaceStart=t;s.visible=true;s.position.y=-1.45;sealDiveSplash(s.position.x,s.position.z,.9);u.woundedEscape=false;u.hitFleeUntil=0;}
+    }else{
+     s.position.x+=Math.sin(heading)*swim*1.1*dt;s.position.z+=Math.cos(heading)*swim*1.1*dt;
+     if(t-u.underwaterAt>u.diveDuration){u.diveMode="surface";u.surfaceStart=t;s.visible=true;s.position.y=-1.45;sealDiveSplash(s.position.x,s.position.z,.9);}
+    }
    }else if(u.diveMode==="surface"){
     const p=Math.min(1,(t-u.surfaceStart)/650);s.position.y=THREE.MathUtils.lerp(-1.45,-.15,p);
     s.position.x+=Math.sin(heading)*swim*.9*dt;s.position.z+=Math.cos(heading)*swim*.9*dt;
