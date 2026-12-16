@@ -17,7 +17,7 @@
   <div class="boat-picker"><div class="picker-title">CHOOSE YOUR BOAT</div><div class="boat-options">
     <button class="boat-option selected" data-boat="lund"><strong>LUND</strong><span>Fishing boat</span></button>
     <button class="boat-option" data-boat="north-river"><strong>NORTH RIVER</strong><span>Offshore aluminum</span></button>
-    <button class="boat-option" data-boat="river-boat"><strong>RIVER BOAT</strong><span>Shallow draft</span></button>
+    <button class="boat-option" data-boat="river-boat"><strong>RIVER BOAT</strong><span>Shallow draft</span></button>\n    <button class="boat-option" data-boat="bowhead-skiff" data-label="BOWHEAD SKIFF"><strong>BOWHEAD SKIFF</strong><span>Open aluminum skiff</span></button>\n    <button class="boat-option" data-boat="bowhead-cabin" data-label="BOWHEAD CABIN BOAT"><strong>CABIN BOAT</strong><span>Covered work boat</span></button>
   </div></div>
   <button id="launch">JOIN EXPEDITION <span>↗</span></button>
   <small>Up to 16 explorers · First-person · Browser prototype</small>
@@ -25,10 +25,11 @@
 <div id="hud" class="hidden">
   <div class="stats"><div><small>VESSEL</small><b id="vesselName">LUND</b></div><div><small>CONDITIONS</small><b id="conditions">CLEAR · −8°C</b></div><div><small>CREW ONLINE</small><b id="crew">1 / 16</b></div></div>
   <div class="reticle"><i></i><i></i></div>
+  <div id="weaponStatus">EQUIPPED: <b id="weaponName">RIFLE</b></div>
   <div id="scopeOverlay"><div class="scope-ring"><i class="scope-v"></i><i class="scope-h"></i><b>+</b></div><span>SNIPER SCOPE · RMB TO AIM</span></div>
   <div class="bottom">
     <div class="objective"><small>EXPEDITION OBJECTIVE</small><b id="objective">Locate Arctic wildlife</b><span id="notice">Keep a respectful distance from wildlife.</span></div>
-    <div class="controls"><kbd>W A S D</kbd> DRIVE <kbd>T</kbd> WEATHER <kbd>MOUSE</kbd> LOOK <kbd>RMB</kbd> AIM <kbd>CLICK</kbd> SHOOT <kbd>G</kbd> HARPOON <kbd>H</kbd> KNIFE</div>
+    <div class="controls"><kbd>W A S D</kbd> DRIVE <kbd>1</kbd> RIFLE <kbd>2</kbd> HARPOON <kbd>G</kbd> THROW <kbd>R</kbd> TOW TO ICE <kbd>H</kbd> HARVEST <kbd>T</kbd> WEATHER <kbd>MOUSE</kbd> LOOK <kbd>RMB</kbd> AIM <kbd>CLICK</kbd> FIRE</div>
   </div>
   <div id="toast"></div>
 </div>
