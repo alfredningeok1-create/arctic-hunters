@@ -12,17 +12,22 @@
 <section id="intro" class="panel">
   <div class="eyebrow">BERING SEA · ALASKA</div>
   <h1>THE ICE<br><em>IS CALLING.</em></h1>
-  <p>Take the helm of a small Arctic skiff. Explore broken pack ice, coordinate with other boats, and document wildlife in a shared expedition.</p>
+  <p>Choose your vessel, explore broken pack ice, and join a shared Arctic expedition.</p>
   <label>CALLSIGN <input id="callsign" maxlength="18" value="Arctic Explorer"></label>
+  <div class="boat-picker"><div class="picker-title">CHOOSE YOUR BOAT</div><div class="boat-options">
+    <button class="boat-option selected" data-boat="lund"><strong>LUND</strong><span>Fishing boat</span></button>
+    <button class="boat-option" data-boat="north-river"><strong>NORTH RIVER</strong><span>Offshore aluminum</span></button>
+    <button class="boat-option" data-boat="river-boat"><strong>RIVER BOAT</strong><span>Shallow draft</span></button>
+  </div></div>
   <button id="launch">JOIN EXPEDITION <span>↗</span></button>
   <small>Up to 16 explorers · First-person · Browser prototype</small>
 </section>
 <div id="hud" class="hidden">
-  <div class="stats"><div><small>VESSEL</small><b>ALUMINUM SKIFF</b></div><div><small>CONDITIONS</small><b>−8°C · LIGHT FOG</b></div><div><small>CREW ONLINE</small><b id="crew">1 / 16</b></div></div>
+  <div class="stats"><div><small>VESSEL</small><b id="vesselName">LUND</b></div><div><small>CONDITIONS</small><b>−8°C · LIGHT FOG</b></div><div><small>CREW ONLINE</small><b id="crew">1 / 16</b></div></div>
   <div class="reticle"><i></i><i></i></div>
   <div class="bottom">
     <div class="objective"><small>EXPEDITION OBJECTIVE</small><b id="objective">Locate Arctic wildlife</b><span id="notice">Keep a respectful distance from wildlife.</span></div>
-    <div class="controls"><kbd>W A S D</kbd> STEER <kbd>MOUSE</kbd> LOOK <kbd>F</kbd> FLARE <kbd>E</kbd> SCAN <kbd>H</kbd> HARVEST SAMPLE</div>
+    <div class="controls"><kbd>W A S D</kbd> DRIVE <kbd>MOUSE</kbd> LOOK <kbd>CLICK</kbd> SHOOT <kbd>G</kbd> HARPOON <kbd>H</kbd> KNIFE</div>
   </div>
   <div id="toast"></div>
 </div>
