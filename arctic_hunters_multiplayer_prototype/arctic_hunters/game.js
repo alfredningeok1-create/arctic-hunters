@@ -142,11 +142,11 @@ function animate(t){
   boat.rotation.y=yaw;
   boat.rotation.x+=(Math.atan2(waveAhead-wave,2.4)*.42-boat.rotation.x)*Math.min(1,dt*1.8);
   boat.rotation.z+=(-Math.atan2(waveSide-wave,1.2)*.3-rudder*speedFactor*.025-boat.rotation.z)*Math.min(1,dt*2.2);
-  // Low seated first-person view from aft of the bow, with the boat itself visible.
-  const localEye=new THREE.Vector3(0,1.18,1.05);const eye=boat.localToWorld(localEye);
-  camera.position.copy(eye);camera.position.y+=Math.sin(t*.0019)*.025;
+  // Raised aft-deck viewpoint: move behind the transom and above the gunwales so the hull never blocks the rifle sightline.
+  const localEye=new THREE.Vector3(0,aiming?2.05:1.62,aiming?3.45:2.72);const eye=boat.localToWorld(localEye);
+  camera.position.copy(eye);camera.position.y+=Math.sin(t*.0019)*.018;
   camera.rotation.order="YXZ";camera.rotation.set(pitch+boat.rotation.x*.18,yaw,boat.rotation.z*.65+Math.sin(t*.0013)*.002);
-  camera.fov=aiming?24:68;camera.updateProjectionMatrix();weapon.visible=selectedWeapon==="rifle"&&!aiming;
+  camera.fov=aiming?22:68;camera.updateProjectionMatrix();weapon.visible=selectedWeapon==="rifle"&&!aiming;
   for(let i=0;i<wp.count;i++){const x=waterBase[i][0],z=waterBase[i][1];wp.setZ(i,oceanWave(x,z,t));}
   waterGeo.computeVertexNormals();updateEffects(dt,t);updateHarpoonFlight(dt);
   if(towTarget&&towTarget.visible&&towTarget.userData.towEnd){const delta=towTarget.userData.towEnd.clone().sub(towTarget.position),distance=delta.length();if(distance>.18){const step=Math.min(distance,dt*2.6);towTarget.position.addScaledVector(delta.normalize(),step);towTarget.rotation.y=Math.atan2(delta.x,delta.z);towTarget.position.y=-.12+Math.sin(t*.003)*.035;}else{towTarget.position.copy(towTarget.userData.towEnd);towTarget.position.y=-.04;}}
