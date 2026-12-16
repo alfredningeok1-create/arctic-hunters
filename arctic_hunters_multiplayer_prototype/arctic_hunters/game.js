@@ -160,7 +160,7 @@ function makeSeal(x,z,id){
  const tail=new THREE.Mesh(new THREE.ConeGeometry(.18,.52,10),skin);tail.rotation.x=Math.PI/2;tail.position.set(0,-.02,1.27);g.add(tail);
  // Keep the torso, flippers and tail submerged while surfaced; reveal them on dives.
  const submergedParts=[body,belly,shoulder,...g.children.filter(part=>part.geometry&&part.geometry.type==="SphereGeometry"&&part!==head&&part!==muzzle&&part!==nose&&part!==mouth)];
- const lengthFeet=6;g.scale.setScalar(1);g.position.set(x,-.8,z);submergedParts.forEach(part=>part.visible=false);g.userData={id,state:"swimming",head,eyes,submergedParts,lengthFeet,health:2,maxHealth:2,homeX:x,homeZ:z,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55,fleeBlend:0};scene.add(g);sealMeshes.set(id,g);localSeals.push(g);return g;
+ const lengthFeet=6;g.scale.setScalar(1);g.position.set(x,-.8,z);submergedParts.forEach(part=>part.visible=false);g.userData={id,state:"swimming",head,body,eyes,submergedParts,lengthFeet,health:2,maxHealth:2,homeX:x,homeZ:z,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55,fleeBlend:0};scene.add(g);sealMeshes.set(id,g);localSeals.push(g);return g;
 }
 for(let i=0;i<6;i++){let a=i*2.4+.7,r=82+(i%3)*24;makeSeal(Math.cos(a)*r,Math.sin(a)*r,"seal-"+i);}
 const localWalruses=[],walrusMeshes=new Map();
@@ -517,27 +517,27 @@ function updateBulletProjectiles(dt){
    const dSq=bulletClosest.distanceToSquared(bulletToTarget);
    if(dSq<radius*radius&&t<best){best=t;chosen=obj;chosenType=type;impact=bulletClosest.clone();}
   };
-  // Test the seal's real head sphere and torso ellipsoid independently in seal-local
-  // space. This keeps hitboxes aligned while the animal turns and bobs, and lets the
-  // exposed head register even while the torso mesh is hidden below the water.
+  // Sweep the bullet segment against the actual head and body mesh transforms.
+  // Transforming into each mesh's local space accounts for the model's true scale,
+  // rotation and parent movement, avoiding a drifting/misaligned swimming hitbox.
   for(const seal of localSeals){
    if(!seal.visible||seal.userData.state!=="swimming")continue;
-   seal.updateWorldMatrix(true,false);
-   sealLocalStart.copy(previous);seal.worldToLocal(sealLocalStart);
-   sealLocalEnd.copy(b.position);seal.worldToLocal(sealLocalEnd);
-   sealLocalHead.copy(seal.userData.head.position);
-   const headT=segmentSphereHitT(sealLocalStart,sealLocalEnd,sealLocalHead,.39);
-   if(headT!==null&&headT<best){
-    best=headT;chosen=seal;chosenType="sealHead";
-    impact.copy(previous).addScaledVector(bulletSegment,headT);
-   }
-   // Normalize the torso ellipsoid to a unit sphere before segment testing.
-   sealLocalStart.set(sealLocalStart.x/.546,sealLocalStart.y/.374,sealLocalStart.z/1.108);
-   sealLocalEnd.set(sealLocalEnd.x/.546,sealLocalEnd.y/.374,sealLocalEnd.z/1.108);
-   const bodyT=segmentSphereHitT(sealLocalStart,sealLocalEnd,sealLocalOrigin,1);
-   if(bodyT!==null&&bodyT<best){
-    best=bodyT;chosen=seal;chosenType="sealBody";
-    impact.copy(previous).addScaledVector(bulletSegment,bodyT);
+   seal.updateWorldMatrix(true,true);
+   const testSealPart=(part,radius,type)=>{
+    part.updateWorldMatrix(true,false);
+    sealLocalStart.copy(previous);part.worldToLocal(sealLocalStart);
+    sealLocalEnd.copy(b.position);part.worldToLocal(sealLocalEnd);
+    const hitT=segmentSphereHitT(sealLocalStart,sealLocalEnd,sealLocalOrigin,radius);
+    if(hitT!==null&&hitT<best){
+     best=hitT;chosen=seal;chosenType=type;
+     impact.copy(previous).addScaledVector(bulletSegment,hitT);
+    }
+   };
+   // Slightly forgiving head radius makes the small exposed head reliably hittable.
+   testSealPart(seal.userData.head,.46,"sealHead");
+   // The torso can only be hit when it is actually visible during a dive.
+   if(seal.userData.submergedParts?.some(part=>part.visible)){
+    testSealPart(seal.userData.body,.78,"sealBody");
    }
   }
   for(const walrus of localWalruses)check(walrus,"walrus",1.05);
