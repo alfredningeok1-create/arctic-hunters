@@ -162,18 +162,28 @@ function makeSeal(x,z,id){
  const submergedParts=[body,belly,shoulder,...g.children.filter(part=>part.geometry&&part.geometry.type==="SphereGeometry"&&part!==head&&part!==muzzle&&part!==nose&&part!==mouth)];
  const lengthFeet=6;g.scale.setScalar(1);g.position.set(x,-.8,z);submergedParts.forEach(part=>part.visible=false);g.userData={id,state:"swimming",head,body,eyes,submergedParts,lengthFeet,health:2,maxHealth:2,homeX:x,homeZ:z,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55,fleeBlend:0};scene.add(g);sealMeshes.set(id,g);localSeals.push(g);return g;
 }
-// Four seals spawn at randomized positions around the outer edges of the ice fields.
-// Fewer animals and randomized locations make them harder to spot on each new session.
+// Keep a steady population in the world and replace seals after they sink.
+// The population is continuously replenished, so the total number encountered over a
+// session is unlimited while the number alive at once stays controlled.
 const sealSpawnPatches=[[-92,-48],[-35,94],[76,-78],[105,62]];
-for(let i=sealSpawnPatches.length-1;i>0;i--){
- const j=Math.floor(Math.random()*(i+1));
- [sealSpawnPatches[i],sealSpawnPatches[j]]=[sealSpawnPatches[j],sealSpawnPatches[i]];
+let nextSealSpawnId=0;
+function randomSealSpawn(){
+ let x=0,z=0;
+ for(let attempt=0;attempt<24;attempt++){
+  const patch=sealSpawnPatches[Math.floor(Math.random()*sealSpawnPatches.length)];
+  const angle=Math.random()*Math.PI*2,radius=28+Math.random()*52;
+  x=patch[0]+Math.cos(angle)*radius;
+  z=patch[1]+Math.sin(angle)*radius*.86;
+  if(!boat||Math.hypot(x-boat.position.x,z-boat.position.z)>72)break;
+ }
+ return {x,z};
 }
-for(let i=0;i<4;i++){
- const [cx,cz]=sealSpawnPatches[i],angle=Math.random()*Math.PI*2,radius=25+Math.random()*17;
- const x=cx+Math.cos(angle)*radius,z=cz+Math.sin(angle)*radius*.82;
- makeSeal(x,z,"seal-"+i);
+function spawnReplacementSeal(){
+ const {x,z}=randomSealSpawn();
+ return makeSeal(x,z,"seal-respawn-"+(nextSealSpawnId++));
 }
+const INITIAL_SEAL_POPULATION=8;
+for(let i=0;i<INITIAL_SEAL_POPULATION;i++)spawnReplacementSeal();
 const localWalruses=[],walrusMeshes=new Map();
 function makeWalrus(x,z,id){
  const g=new THREE.Group(),skin=new THREE.MeshStandardMaterial({color:0x76513d,roughness:.94}),muzzleMat=new THREE.MeshStandardMaterial({color:0x543c32,roughness:1}),ivory=new THREE.MeshStandardMaterial({color:0xe7ddc8,roughness:.42}),eyeMat=new THREE.MeshStandardMaterial({color:0x111414});
@@ -695,6 +705,17 @@ function animate(t){
    if(u.state==="shot"){
     u.submergedParts?.forEach(part=>part.visible=true);
     const elapsed=(performance.now()-(u.shotAt||performance.now()))/1000;
+    // Once the animal has completed its brief sink animation, recycle its slot
+    // and spawn a fresh seal far from the boat at a randomized ice-field location.
+    if(elapsed>8.5){
+     const slot=localSeals.indexOf(s);
+     if(slot>=0){
+      scene.remove(s);sealMeshes.delete(u.id);
+      s.traverse(part=>{if(part.geometry)part.geometry.dispose();if(part.material){if(Array.isArray(part.material))part.material.forEach(m=>m.dispose());else part.material.dispose();}});
+      localSeals[slot]=spawnReplacementSeal();
+     }
+     continue;
+    }
     const floatDuration=3,sinkDuration=5;
     const sinkProgress=THREE.MathUtils.clamp((elapsed-floatDuration)/sinkDuration,0,1);
     const sinkEase=sinkProgress*sinkProgress*(3-2*sinkProgress);
