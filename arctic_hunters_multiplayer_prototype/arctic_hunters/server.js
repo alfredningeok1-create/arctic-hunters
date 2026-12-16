@@ -1,50 +1,26 @@
 const http=require("http"),fs=require("fs"),path=require("path"),WebSocket=require("ws");
-const PORT=process.env.PORT||8080,ROOT=__dirname;
+const PORT=process.env.PORT||8080,ROOT=__dirname,MAX_PLAYERS=15;
 const server=http.createServer((req,res)=>{const urlPath=decodeURIComponent((req.url||"/").split("?")[0]),filePath=path.join(ROOT,urlPath==="/"?"index.html":urlPath);if(!filePath.startsWith(ROOT)){res.writeHead(403);return res.end("Forbidden");}fs.readFile(filePath,(err,data)=>{if(err){res.writeHead(404);return res.end("Not found");}const ext=path.extname(filePath),types={".html":"text/html",".js":"text/javascript",".css":"text/css",".json":"application/json"};res.writeHead(200,{"Content-Type":types[ext]||"application/octet-stream"});res.end(data);});});
-const wss=new WebSocket.Server({server}),players=new Map(),seals=Array.from({length:12},(_,i)=>({id:"seal-"+i,x:Math.cos(i*2.4)*(45+(i%3)*12),z:Math.sin(i*2.4)*(45+(i%3)*12),state:"swimming"}));
-const icePositions=Array.from({length:148},(_,j)=>{const a=j*2.399,r=j<34?20+(j%8)*5:46+(j%13)*12;return{x:Math.cos(a)*r,z:Math.sin(a)*r};});
-const walruses=Array.from({length:10},(_,i)=>{const ice=icePositions[(i*9+4)%icePositions.length];return{id:"walrus-"+i,x:ice.x+(i%2?-.55:.55),z:ice.z+(i%3-.8)*.42,state:"swimming"};});
+const wss=new WebSocket.Server({server}),players=new Map(),rooms=new Map();
+function makeRoom(){const id=Math.random().toString(36).slice(2,7).toUpperCase(),ice=Array.from({length:148},(_,j)=>{const a=j*2.399,r=j<34?20+(j%8)*5:46+(j%13)*12;return{x:Math.cos(a)*r,z:Math.sin(a)*r};}),seals=Array.from({length:12},(_,i)=>({id:"seal-"+i,x:Math.cos(i*2.4)*(45+(i%3)*12),z:Math.sin(i*2.4)*(45+(i%3)*12),state:"swimming"})),walruses=Array.from({length:10},(_,i)=>{const p=ice[(i*9+4)%ice.length];return{id:"walrus-"+i,x:p.x+(i%2?-.55:.55),z:p.z+(i%3-.8)*.42,state:"swimming"};});const room={id,players:new Set(),seals,walruses};rooms.set(id,room);return room;}
 function send(ws,data){if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data));}
-function broadcast(data,except){const raw=JSON.stringify(data);for(const p of players.values())if(p.ws!==except&&p.ws.readyState===WebSocket.OPEN)p.ws.send(raw);}
+function roomOf(p){return p?.roomId?rooms.get(p.roomId):null;}
+function broadcastRoom(room,data,except){if(!room)return;const raw=JSON.stringify(data);for(const id of room.players){const p=players.get(id);if(p&&p.ws!==except&&p.ws.readyState===WebSocket.OPEN)p.ws.send(raw);}}
 function ownerOf(p){return p.role==="passenger"?players.get(p.boatId):p;}
 function publicPlayer(p){const owner=ownerOf(p)||p;return{id:p.id,name:p.name,x:owner.x,z:owner.z,rot:owner.rot,viewYaw:p.viewYaw||0,boat:p.boatType,boatType:owner.boatType,boatId:p.boatId,role:p.role,passengerId:p.passengerId||null};}
-function snapshot(){return{type:"snapshot",players:[...players.values()].map(publicPlayer),seals,walruses};}
-function lobbyUpdate(){broadcast(snapshot());}
-wss.on("connection",ws=>{
- if(players.size>=16){send(ws,{type:"full"});ws.close();return;}
- const id=Math.random().toString(36).slice(2,10),player={id,ws,name:"Arctic Explorer",x:(Math.random()-.5)*8,z:(Math.random()-.5)*8,rot:0,viewYaw:0,boat:"lund",boatType:"lund",boatId:id,role:"driver",passengerId:null};
- players.set(id,player);send(ws,{type:"welcome",id,snapshot:snapshot()});lobbyUpdate();
- ws.on("message",raw=>{let msg;try{msg=JSON.parse(raw);}catch{return;}
-  if(msg.type==="state"){
-   player.name=String(msg.name||"Arctic Explorer").slice(0,18);
-   if(player.role==="driver"){
-    player.x=Math.max(-240,Math.min(240,Number(msg.x)||0));player.z=Math.max(-240,Math.min(240,Number(msg.z)||0));player.rot=Number(msg.rot)||0;
-    player.boatType=["lund","north-river","river-boat","bowhead-skiff","bowhead-cabin"].includes(msg.boatType)?msg.boatType:"lund";player.boat=player.boatType;
-   }else player.viewYaw=Number(msg.rot)||0;
-   broadcast({type:"playerState",player:publicPlayer(player)},ws);
-  }else if(msg.type==="board"){
-   const target=players.get(String(msg.target||""));
-   if(!target||target.id===id){send(ws,{type:"boardResult",ok:false,reason:"That boat is no longer available."});return;}
-   const owner=ownerOf(target);
-   if(!owner||owner.id===id||owner.passengerId){send(ws,{type:"boardResult",ok:false,reason:"That boat already has a passenger."});return;}
-   if(player.passengerId){send(ws,{type:"boardResult",ok:false,reason:"Your boat already has a passenger."});return;}
-   if(player.role==="passenger"){const old=players.get(player.boatId);if(old&&old.passengerId===id)old.passengerId=null;}
-   player.role="passenger";player.boatId=owner.id;owner.passengerId=id;
-   send(ws,{type:"boardResult",ok:true,boatId:owner.id,role:"passenger"});lobbyUpdate();
-  }else if(msg.type==="ownBoat"){
-   if(player.role==="passenger"){const old=players.get(player.boatId);if(old&&old.passengerId===id)old.passengerId=null;}
-   player.role="driver";player.boatId=id;player.passengerId=null;
-   send(ws,{type:"boardResult",ok:true,boatId:id,role:"driver"});lobbyUpdate();
-  }else if(msg.type==="action"&&["flare","shoot","shootWalrus","harpoon","butcher"].includes(msg.action)){
-   const owner=ownerOf(player)||player,seal=seals.find(s=>s.id===msg.target),walrus=walruses.find(w=>w.id===msg.target);
-   if(seal&&msg.action==="shoot"&&seal.state==="swimming"&&Math.hypot(owner.x-seal.x,owner.z-seal.z)<220){seal.state="shot";send(ws,{type:"actionResult",ok:true,target:seal.id});broadcast({type:"sealUpdate",seal});}
-   else if(walrus&&msg.action==="shootWalrus"&&walrus.state==="swimming"&&Math.hypot(owner.x-walrus.x,owner.z-walrus.z)<220){walrus.state="shot";walrus.hitBy=id;send(ws,{type:"actionResult",ok:true,target:walrus.id,state:"shot"});broadcast({type:"walrusUpdate",walrus});}
-   else if(seal&&msg.action==="harpoon"&&seal.state==="shot"&&Math.hypot(owner.x-seal.x,owner.z-seal.z)<220){seal.state="harpooned";broadcast({type:"sealUpdate",seal});}
-   else if(seal&&msg.action==="butcher"&&seal.state==="harpooned"&&Math.hypot(owner.x-seal.x,owner.z-seal.z)<220){seal.state="harvested";broadcast({type:"sealUpdate",seal});}
-   else if(msg.action==="flare")broadcast({type:"event",playerId:id,action:"flare"});
-   else if(msg.action==="shoot"||msg.action==="shootWalrus")send(ws,{type:"actionResult",ok:false,target:msg.target});
-  }
+function snapshot(room){return{type:"snapshot",roomId:room.id,players:[...room.players].map(id=>players.get(id)).filter(Boolean).map(publicPlayer),seals:room.seals,walruses:room.walruses};}
+function lobbyUpdate(room){broadcastRoom(room,snapshot(room));broadcastServerList();}
+function serverList(){return [...rooms.values()].filter(r=>r.players.size>0).map(r=>({id:r.id,players:r.players.size,maxPlayers:MAX_PLAYERS,host:(players.get([...r.players][0])||{}).name||"Arctic Explorer"}));}
+function broadcastServerList(){const message={type:"serverList",servers:serverList()};for(const ws of wss.clients)send(ws,message);}
+wss.on("connection",ws=>{let player=null;ws.on("message",raw=>{let msg;try{msg=JSON.parse(raw);}catch{return;}
+ if(msg.type==="listRooms"){send(ws,{type:"serverList",servers:serverList()});return;}
+ if(msg.type==="createRoom"||msg.type==="joinRoom"){if(player)return;let room=msg.type==="createRoom"?makeRoom():rooms.get(String(msg.roomId||""));if(!room){send(ws,{type:"roomError",reason:"Server code not found. Check the code and try again."});return;}if(room.players.size>=MAX_PLAYERS){send(ws,{type:"roomError",reason:"SERVER FULL — 15 PLAYER LIMIT"});return;}const id=Math.random().toString(36).slice(2,10);player={id,ws,roomId:room.id,name:"Arctic Explorer",x:(Math.random()-.5)*8,z:(Math.random()-.5)*8,rot:0,viewYaw:0,boat:"lund",boatType:"lund",boatId:id,role:"driver",passengerId:null};players.set(id,player);room.players.add(id);send(ws,{type:"welcome",id,roomId:room.id,created:msg.type==="createRoom",snapshot:snapshot(room)});lobbyUpdate(room);broadcastServerList();return;}
+ if(!player)return;const room=roomOf(player);if(!room)return;
+ if(msg.type==="state"){player.name=String(msg.name||"Arctic Explorer").slice(0,18);if(player.role==="driver"){player.x=Math.max(-240,Math.min(240,Number(msg.x)||0));player.z=Math.max(-240,Math.min(240,Number(msg.z)||0));player.rot=Number(msg.rot)||0;player.boatType=["lund","north-river","river-boat","bowhead-skiff","bowhead-cabin"].includes(msg.boatType)?msg.boatType:"lund";player.boat=player.boatType;}else player.viewYaw=Number(msg.rot)||0;broadcastRoom(room,{type:"playerState",player:publicPlayer(player)},ws);
+ }else if(msg.type==="board"){const target=players.get(String(msg.target||""));if(!target||target.roomId!==room.id||target.id===player.id){send(ws,{type:"boardResult",ok:false,reason:"That boat is no longer available in this server."});return;}const owner=ownerOf(target);if(!owner||owner.id===player.id||owner.passengerId){send(ws,{type:"boardResult",ok:false,reason:"That boat already has a passenger."});return;}if(player.passengerId){send(ws,{type:"boardResult",ok:false,reason:"Your boat already has a passenger."});return;}if(player.role==="passenger"){const old=players.get(player.boatId);if(old&&old.passengerId===player.id)old.passengerId=null;}player.role="passenger";player.boatId=owner.id;owner.passengerId=player.id;send(ws,{type:"boardResult",ok:true,boatId:owner.id,role:"passenger"});lobbyUpdate(room);
+ }else if(msg.type==="ownBoat"){if(player.role==="passenger"){const old=players.get(player.boatId);if(old&&old.passengerId===player.id)old.passengerId=null;}player.role="driver";player.boatId=player.id;player.passengerId=null;send(ws,{type:"boardResult",ok:true,boatId:player.id,role:"driver"});lobbyUpdate(room);
+ }else if(msg.type==="action"&&["flare","shoot","shootWalrus","harpoon","butcher"].includes(msg.action)){const owner=ownerOf(player)||player,seal=room.seals.find(s=>s.id===msg.target),walrus=room.walruses.find(w=>w.id===msg.target);if(seal&&msg.action==="shoot"&&seal.state==="swimming"&&Math.hypot(owner.x-seal.x,owner.z-seal.z)<220){seal.state="shot";send(ws,{type:"actionResult",ok:true,target:seal.id});broadcastRoom(room,{type:"sealUpdate",seal});}else if(walrus&&msg.action==="shootWalrus"&&walrus.state==="swimming"&&Math.hypot(owner.x-walrus.x,owner.z-walrus.z)<220){walrus.state="shot";walrus.hitBy=player.id;send(ws,{type:"actionResult",ok:true,target:walrus.id,state:"shot"});broadcastRoom(room,{type:"walrusUpdate",walrus});}else if(seal&&msg.action==="harpoon"&&seal.state==="shot"&&Math.hypot(owner.x-seal.x,owner.z-seal.z)<220){seal.state="harpooned";broadcastRoom(room,{type:"sealUpdate",seal});}else if(seal&&msg.action==="butcher"&&seal.state==="harpooned"&&Math.hypot(owner.x-seal.x,owner.z-seal.z)<220){seal.state="harvested";broadcastRoom(room,{type:"sealUpdate",seal});}else if(msg.action==="flare")broadcastRoom(room,{type:"event",playerId:player.id,action:"flare"});else if(msg.action==="shoot"||msg.action==="shootWalrus")send(ws,{type:"actionResult",ok:false,target:msg.target});}
  });
- ws.on("close",()=>{if(player.role==="passenger"){const owner=players.get(player.boatId);if(owner&&owner.passengerId===id)owner.passengerId=null;}if(player.passengerId){const passenger=players.get(player.passengerId);if(passenger){passenger.role="driver";passenger.boatId=passenger.id;send(passenger.ws,{type:"boardResult",ok:true,boatId:passenger.id,role:"driver"});}}players.delete(id);broadcast({type:"leave",id});lobbyUpdate();});
+ ws.on("close",()=>{if(!player)return;const room=roomOf(player);if(player.role==="passenger"){const owner=players.get(player.boatId);if(owner&&owner.passengerId===player.id)owner.passengerId=null;}if(player.passengerId){const passenger=players.get(player.passengerId);if(passenger){passenger.role="driver";passenger.boatId=passenger.id;send(passenger.ws,{type:"boardResult",ok:true,boatId:passenger.id,role:"driver"});}}players.delete(player.id);if(room){room.players.delete(player.id);broadcastRoom(room,{type:"leave",id:player.id});if(!room.players.size)rooms.delete(room.id);else lobbyUpdate(room);broadcastServerList();}});
 });
-setInterval(()=>broadcast(snapshot()),900);server.listen(PORT,()=>console.log("Arctic Hunters running on "+PORT));
+setInterval(()=>{for(const room of rooms.values())broadcastRoom(room,snapshot(room));},900);server.listen(PORT,()=>console.log("Arctic Hunters running on "+PORT+" (15 players per server)"));
