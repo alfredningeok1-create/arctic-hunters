@@ -171,6 +171,13 @@ const splashEffects=[];
 
 function redHitSplat(target){const origin=target.position.clone().add(new THREE.Vector3(0,.28,0));const group=new THREE.Group();const red=new THREE.MeshBasicMaterial({color:0xb51f2b,transparent:true,opacity:.9,side:THREE.DoubleSide});const darkRed=new THREE.MeshBasicMaterial({color:0x751622,transparent:true,opacity:.82,side:THREE.DoubleSide});for(let i=0;i<9;i++){const angle=i*Math.PI*2/9+(Math.random()-.5)*.35, length=.18+Math.random()*.24, dot=new THREE.Mesh(new THREE.CircleGeometry(.045+Math.random()*.035,7),i%3===0?darkRed:red);dot.position.set(Math.cos(angle)*length,Math.sin(angle)*length,.015);dot.rotation.z=angle;group.add(dot);}const center=new THREE.Mesh(new THREE.CircleGeometry(.09,10),darkRed);group.add(center);group.position.copy(origin);group.quaternion.copy(camera.quaternion);scene.add(group);const ring=new THREE.Mesh(new THREE.RingGeometry(.13,.2,18),new THREE.MeshBasicMaterial({color:0xd33b42,transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.position.copy(origin);ring.quaternion.copy(camera.quaternion);scene.add(ring);const startedAt=performance.now();function fade(){const age=(performance.now()-startedAt)/1000;if(age>.42){scene.remove(group,ring);group.traverse(o=>{if(o.material)o.material.dispose();if(o.geometry)o.geometry.dispose();});ring.material.dispose();ring.geometry.dispose();return;}group.scale.setScalar(1+age*.7);group.children.forEach(o=>o.material.opacity=Math.max(0,.9*(1-age/.42)));ring.scale.setScalar(1+age*2.8);ring.material.opacity=Math.max(0,.9*(1-age/.42));requestAnimationFrame(fade);}requestAnimationFrame(fade);}
 
+function sealDiveSplash(x,z,intensity=1){
+ const point=new THREE.Vector3(x,-.72,z),ring=new THREE.Mesh(new THREE.TorusGeometry(.12,.028,6,24),new THREE.MeshBasicMaterial({color:0xd6eef0,transparent:true,opacity:.95}));
+ ring.rotation.x=-Math.PI/2;ring.position.copy(point);scene.add(ring);
+ const drops=[];for(let i=0;i<18;i++){const drop=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.045,7,5),new THREE.MeshBasicMaterial({color:0xd4e9ed,transparent:true,opacity:.95}));
+ drop.position.set(x,-.68,z);scene.add(drop);const a=Math.random()*Math.PI*2,sp=(.65+Math.random()*1.7)*intensity;drops.push({mesh:drop,v:new THREE.Vector3(Math.cos(a)*sp,.9+Math.random()*2.1,Math.sin(a)*sp)});}
+ splashEffects.push({ring,drops,age:0});
+}
 function bulletSplash(ray){const plane=new THREE.Plane(new THREE.Vector3(0,1,0),.8),point=new THREE.Vector3();if(!ray.ray.intersectPlane(plane,point)||point.distanceTo(camera.position)>230)return;const ring=new THREE.Mesh(new THREE.TorusGeometry(.08,.018,5,20),new THREE.MeshBasicMaterial({color:0xc4e0e5,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.copy(point);ring.position.y=-.77;scene.add(ring);const drops=[];for(let i=0;i<9;i++){const drop=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.025,6,5),new THREE.MeshBasicMaterial({color:0xc5e2e8,transparent:true}));drop.position.copy(point);drop.position.y=-.68;scene.add(drop);drops.push({mesh:drop,v:new THREE.Vector3((Math.random()-.5)*1.7,.8+Math.random()*1.6,(Math.random()-.5)*1.7)});}splashEffects.push({ring,drops,age:0});}
 function updateEffects(dt,t){const p=weatherGeo.attributes.position;for(let i=0;i<weatherCount;i++){let j=i*3;p.array[j]+=Math.sin(t*.0002+i)*.006;p.array[j+1]-=(weatherTypes[weatherIndex]==="RAIN"||weatherTypes[weatherIndex]==="STORM"?18:weatherTypes[weatherIndex]==="SNOW"?2.2:0)*dt;if(p.array[j+1]<0){p.array[j+1]=35+Math.random()*10;p.array[j]=(Math.random()-.5)*150;p.array[j+2]=(Math.random()-.5)*150;}}weatherPoints.position.set(camera.position.x,0,camera.position.z);p.needsUpdate=true;for(let i=splashEffects.length-1;i>=0;i--){const e=splashEffects[i];e.age+=dt;e.ring.scale.setScalar(1+e.age*5);e.ring.material.opacity=Math.max(0,1-e.age);for(const d of e.drops){d.v.y-=4*dt;d.mesh.position.addScaledVector(d.v,dt);d.mesh.material.opacity=Math.max(0,1-e.age*1.7);}if(e.age>.85){scene.remove(e.ring);e.ring.geometry.dispose();e.ring.material.dispose();for(const d of e.drops){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose();}splashEffects.splice(i,1);}}}
 
@@ -272,7 +279,8 @@ function shootSeal(){
    setSealState(seal.userData.id,"shot");net?.send({type:"action",action:"shoot",target:seal.userData.id});
    toast(headshot?"HEADSHOT — ONE HIT — HARPOON READY":"SECOND BODY HIT — SEAL DOWN — HARPOON READY");
   }else{
-   toast("BODY HIT — ONE MORE HIT — HEALTH 1 / 2");
+   const u=seal.userData;u.hitFleeUntil=performance.now()+5200;u.diveMode="submerge";u.diveStart=performance.now();u.diveDuration=4300+Math.random()*1200;u.diveFromY=seal.position.y;u.nextDiveAt=u.diveStart+u.diveDuration+6500;u.woundedDive=true;sealDiveSplash(seal.position.x,seal.position.z,1.15);
+   toast("BODY HIT — SEAL FLEEING — HARPOON IT BEFORE IT DIVES");
   }
  }else{setWalrusState(chosen.userData.id,"shot");net?.send({type:"action",action:"shootWalrus",target:chosen.userData.id});toast("WALRUS DOWN — HIT CONFIRMED");}
 }
@@ -374,7 +382,7 @@ function animate(t){
    u.phase+=(Math.sin(t*.00013+u.phase)*.08)*dt;u.turn=(u.turn||0)+dt*(near?1.45:.18);
    const away=Math.atan2(-dx,-dz),wander=u.phase+Math.sin(u.turn+u.phase)*.2;
    const heading=near?away+Math.sin(u.turn*.7+u.phase)*.16:wander;
-   const swim=u.speed*(1+u.fleeBlend*3.4);
+   const woundedFlee=performance.now()<(u.hitFleeUntil||0),swim=u.speed*(1+u.fleeBlend*3.4)*(woundedFlee?3.8:1);
    s.rotation.y=heading;s.rotation.z=Math.sin(t*.0011+u.phase)*.035;s.rotation.x=Math.cos(t*.0013+u.phase)*.018;
    if(!u.diveMode&&near&&dist<19&&t>(u.nextDiveAt||0)){
     u.diveMode="submerge";u.diveStart=t;u.diveDuration=2700+Math.random()*1700;u.diveFromY=s.position.y;u.nextDiveAt=t+9000+Math.random()*5000;
@@ -382,10 +390,10 @@ function animate(t){
    if(u.diveMode==="submerge"){
     const p=Math.min(1,(t-u.diveStart)/520);s.position.y=THREE.MathUtils.lerp(u.diveFromY??-.15,-1.45,p);
     s.position.x+=Math.sin(heading)*swim*1.65*dt;s.position.z+=Math.cos(heading)*swim*1.65*dt;
-    if(p>=1){u.diveMode="underwater";u.underwaterAt=t;s.visible=false;}
+    if(p>=1){u.diveMode="underwater";u.underwaterAt=t;s.visible=false;if(u.woundedDive){sealDiveSplash(s.position.x,s.position.z,1.25);u.woundedDive=false;}}
    }else if(u.diveMode==="underwater"){
     s.position.x+=Math.sin(heading)*swim*1.45*dt;s.position.z+=Math.cos(heading)*swim*1.45*dt;
-    if(t-u.underwaterAt>u.diveDuration){u.diveMode="surface";u.surfaceStart=t;s.visible=true;s.position.y=-1.45;}
+    if(t-u.underwaterAt>u.diveDuration){u.diveMode="surface";u.surfaceStart=t;s.visible=true;s.position.y=-1.45;sealDiveSplash(s.position.x,s.position.z,.9);}
    }else if(u.diveMode==="surface"){
     const p=Math.min(1,(t-u.surfaceStart)/650);s.position.y=THREE.MathUtils.lerp(-1.45,-.15,p);
     s.position.x+=Math.sin(heading)*swim*.9*dt;s.position.z+=Math.cos(heading)*swim*.9*dt;
