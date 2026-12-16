@@ -7,7 +7,44 @@ function oceanWave(x,z,t){return Math.sin(x*.045+t*.00062)*.34+Math.cos(z*.061-t
 
 const iceBaseMat=new THREE.MeshStandardMaterial({color:0x9ebfc7,roughness:.82,metalness:.04}),iceTopMat=new THREE.MeshStandardMaterial({color:0xe7f1ef,roughness:.96}),iceBlueMat=new THREE.MeshStandardMaterial({color:0x6d9eae,roughness:.72});
 function makeIce(x,z,sx,sz,r=0){const g=new THREE.Group(),base=new THREE.Mesh(new THREE.CylinderGeometry(1,1.12,.85,9,1),iceBaseMat),top=new THREE.Mesh(new THREE.CylinderGeometry(.94,1,.22,9,1),iceTopMat);base.scale.set(sx,.72,sz);base.position.y=-.2;base.rotation.y=r;base.castShadow=true;base.receiveShadow=true;top.scale.set(sx*.94,.8,sz*.94);top.position.y=.27;top.rotation.y=r+.08;top.castShadow=true;g.add(base,top);for(let k=0;k<3;k++){const chunk=new THREE.Mesh(new THREE.DodecahedronGeometry(.55+(k%2)*.25,0),k===1?iceBlueMat:iceTopMat);chunk.scale.set(.8+Math.random()*.8,.28+Math.random()*.35,.7+Math.random()*.8);chunk.position.set((Math.random()-.5)*sx*1.2,.28+Math.random()*.1,(Math.random()-.5)*sz*1.2);chunk.rotation.set(Math.random()*.25,Math.random()*Math.PI,Math.random()*.2);chunk.castShadow=true;g.add(chunk);}g.position.set(x,0,z);g.userData={phase:Math.random()*6.28,baseY:0,homeX:x,homeZ:z};scene.add(g);return g;}
-const iceFields=[];for(let i=0;i<92;i++){let a=i*2.399,r=i<18?28+(i%6)*8:68+(i%11)*17,x=Math.cos(a)*r,z=Math.sin(a)*r,sx=2.4+(i%5)*1.65,sz=2.2+(i%4)*1.55,group=makeIce(x,z,sx,sz,a);iceFields.push({x,z,sx,sz,rotation:a,radius:Math.max(sx,sz)+2,group,phase:group.userData.phase});}
+const iceFields=[];
+const icePatchCenters=[[-92,-48],[-35,94],[76,-78],[105,62]];
+for(let i=0;i<92;i++){
+ let x,z,a,sx,sz;
+ if(i<68){
+  const patch=icePatchCenters[i%icePatchCenters.length],angle=i*2.399,spread=10+(i%5)*3;
+  x=patch[0]+Math.cos(angle)*spread+(Math.random()-.5)*5;
+  z=patch[1]+Math.sin(angle)*spread*.78+(Math.random()-.5)*5;
+ }else{
+  const angle=i*2.399,r=125+(i%9)*15;
+  x=Math.cos(angle)*r;z=Math.sin(angle)*r;
+ }
+ a=i*1.731;
+ const sizeClass=i%7;
+ if(sizeClass===0){sx=13+(i%3)*2.5;sz=10+(i%4)*2;}
+ else if(sizeClass===1||sizeClass===2){sx=7+(i%3)*1.4;sz=6+(i%4)*1.2;}
+ else{sx=2.6+(i%4)*1.2;sz=2.3+(i%3)*1.1;}
+ const group=makeIce(x,z,sx,sz,a);
+ iceFields.push({x,z,sx,sz,rotation:a,radius:Math.max(sx,sz)+2,group,phase:group.userData.phase});
+}
+// Broad sandy shoreline island: a distinct beach beside the open Arctic water.
+const beachGroup=new THREE.Group();
+const sandMat=new THREE.MeshStandardMaterial({color:0xc5b58c,roughness:1});
+const wetSandMat=new THREE.MeshStandardMaterial({color:0x9d9b7b,roughness:1});
+const beachShape=new THREE.Shape();
+beachShape.moveTo(-34,-9);beachShape.bezierCurveTo(-31,-24,-13,-32,5,-29);
+beachShape.bezierCurveTo(24,-26,36,-12,34,4);beachShape.bezierCurveTo(31,19,13,28,-6,26);
+beachShape.bezierCurveTo(-24,24,-38,9,-34,-9);
+const beachMesh=new THREE.Mesh(new THREE.ShapeGeometry(beachShape,24),sandMat);
+beachMesh.rotation.x=-Math.PI/2;beachMesh.position.y=.16;beachGroup.add(beachMesh);
+const wetShore=new THREE.Mesh(new THREE.RingGeometry(28,35,48),wetSandMat);
+wetShore.rotation.x=-Math.PI/2;wetShore.scale.set(1,.82,1);wetShore.position.y=-.18;beachGroup.add(wetShore);
+for(let i=0;i<11;i++){
+ const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.55+(i%4)*.32,0),iceBaseMat);
+ rock.scale.set(1.2,.55,.85);rock.position.set(Math.sin(i*2.4)*29,.22,Math.cos(i*2.4)*22);
+ rock.rotation.y=i*.8;rock.castShadow=true;beachGroup.add(rock);
+}
+beachGroup.position.set(-158,0,8);scene.add(beachGroup);
 function makeOpenBowheadSkiff(){
  const g=new THREE.Group(),al=new THREE.MeshStandardMaterial({color:0xbecbce,metalness:.72,roughness:.34}),inside=new THREE.MeshStandardMaterial({color:0x87999c,metalness:.32,roughness:.55}),orange=new THREE.MeshStandardMaterial({color:0xb96b31,roughness:.58}),dark=new THREE.MeshStandardMaterial({color:0x273940,metalness:.55,roughness:.4});
  const hull=new THREE.Mesh(new THREE.BoxGeometry(2.25,.52,5.7),al);hull.position.y=.08;g.add(hull);
