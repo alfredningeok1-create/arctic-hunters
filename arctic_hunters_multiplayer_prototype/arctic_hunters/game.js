@@ -79,71 +79,100 @@ function makeBoat(kind="lund",color=null){
  if(kind==="bowhead-skiff")return makeOpenBowheadSkiff();
  if(kind==="bowhead-cabin")return makeCabinBowheadBoat();
  const g=new THREE.Group();
- const hullMat=new THREE.MeshStandardMaterial({color:color??0xc5c7b5,metalness:.48,roughness:.48});
- const innerMat=new THREE.MeshStandardMaterial({color:0x77868a,metalness:.24,roughness:.72});
- const floorMat=new THREE.MeshStandardMaterial({color:0x77766d,metalness:.38,roughness:.78});
- const trimMat=new THREE.MeshStandardMaterial({color:0x9da8a5,metalness:.72,roughness:.34});
- const darkMat=new THREE.MeshStandardMaterial({color:0x202b2e,metalness:.18,roughness:.88});
- const seatMat=new THREE.MeshStandardMaterial({color:0x30383a,roughness:.94});
- const woodMat=new THREE.MeshStandardMaterial({color:0x62584a,roughness:.95});
- const hull=new THREE.Mesh(new THREE.BoxGeometry(2.48,.62,5.55),hullMat);
+ const hullMat=new THREE.MeshStandardMaterial({color:color??0x78836e,metalness:.52,roughness:.42});
+ const insideMat=new THREE.MeshStandardMaterial({color:0x66757a,metalness:.28,roughness:.72});
+ const deckMat=new THREE.MeshStandardMaterial({color:0x777b78,roughness:1});
+ const carpetMat=new THREE.MeshStandardMaterial({color:0x858986,roughness:1});
+ const aluminum=new THREE.MeshStandardMaterial({color:0xb8c0bd,metalness:.78,roughness:.3});
+ const dark=new THREE.MeshStandardMaterial({color:0x20282b,metalness:.28,roughness:.66});
+ const seatVinyl=new THREE.MeshStandardMaterial({color:0x596166,roughness:.94});
+ const seatLight=new THREE.MeshStandardMaterial({color:0x9ba1a0,roughness:.96});
+ const screenMat=new THREE.MeshStandardMaterial({color:0x102d37,emissive:0x153f48,emissiveIntensity:.65,roughness:.4});
+ // Olive aluminum hull with a broad open interior and low gunwales.
+ const hull=new THREE.Mesh(new THREE.BoxGeometry(2.62,.66,5.75),hullMat);
  hull.position.y=.08;hull.castShadow=true;hull.receiveShadow=true;g.add(hull);
- const bow=new THREE.Mesh(new THREE.ConeGeometry(1.23,1.75,4),hullMat);
- bow.rotation.x=Math.PI/2;bow.position.set(0,.08,-2.88);bow.scale.set(1,.64,1);bow.castShadow=true;g.add(bow);
- // Open passenger deck: ribbed, worn aluminum floor and raised inner gunwales.
- const floor=new THREE.Mesh(new THREE.BoxGeometry(2.12,.12,4.9),floorMat);
- floor.position.set(0,.43,-.02);floor.receiveShadow=true;g.add(floor);
- for(let i=0;i<13;i++){const rib=new THREE.Mesh(new THREE.BoxGeometry(.018,.025,4.55),trimMat);rib.position.set(-.98+i*.163,.505,.02);g.add(rib);}
- for(const side of [-1,1]){
-  const panel=new THREE.Mesh(new THREE.BoxGeometry(.09,.7,5.15),innerMat);
-  panel.position.set(side*1.08,.78,.02);panel.rotation.z=side*.055;panel.receiveShadow=true;g.add(panel);
-  const upper=new THREE.Mesh(new THREE.BoxGeometry(.16,.09,5.38),trimMat);
-  upper.position.set(side*1.13,1.14,.02);g.add(upper);
-  const innerLip=new THREE.Mesh(new THREE.BoxGeometry(.055,.045,4.95),hullMat);
-  innerLip.position.set(side*.99,.52,.02);g.add(innerLip);
+ const bow=new THREE.Mesh(new THREE.ConeGeometry(1.3,1.85,4),hullMat);
+ bow.rotation.x=Math.PI/2;bow.position.set(0,.08,-2.98);bow.scale.set(1,.62,1);g.add(bow);
+ const innerFloor=new THREE.Mesh(new THREE.BoxGeometry(2.28,.12,5.15),insideMat);
+ innerFloor.position.set(0,.43,-.02);g.add(innerFloor);
+ const carpet=new THREE.Mesh(new THREE.BoxGeometry(2.18,.035,5.04),carpetMat);
+ carpet.position.set(0,.51,-.02);carpet.receiveShadow=true;g.add(carpet);
+ // Carpeted raised casting deck at the bow, with storage hatch seams.
+ const bowDeck=new THREE.Mesh(new THREE.BoxGeometry(2.12,.28,1.22),deckMat);
+ bowDeck.position.set(0,.66,-2.03);g.add(bowDeck);
+ const bowCarpet=new THREE.Mesh(new THREE.BoxGeometry(2.08,.025,1.18),carpetMat);
+ bowCarpet.position.set(0,.815,-2.03);g.add(bowCarpet);
+ for(const x of [-.68,.68]){
+  const seam=new THREE.Mesh(new THREE.BoxGeometry(.018,.012,.94),aluminum);seam.position.set(x,.833,-2.03);g.add(seam);
  }
- // Broad raised bow locker / splash box, leaving room ahead for the shooter.
- const locker=new THREE.Mesh(new THREE.BoxGeometry(1.92,.68,.66),woodMat);
- locker.position.set(0,.83,-1.92);locker.castShadow=true;locker.receiveShadow=true;g.add(locker);
- const lockerFace=new THREE.Mesh(new THREE.BoxGeometry(1.58,.35,.025),darkMat);
- lockerFace.position.set(0,.79,-1.575);g.add(lockerFace);
- const lockerRim=new THREE.Mesh(new THREE.BoxGeometry(1.98,.075,.72),trimMat);
- lockerRim.position.set(0,1.205,-1.92);g.add(lockerRim);
- const lockerLid=new THREE.Mesh(new THREE.BoxGeometry(1.9,.09,.72),woodMat);
- lockerLid.position.set(0,1.255,-1.92);lockerLid.rotation.x=-.035;g.add(lockerLid);
- for(const x of [-.62,.62]){const hinge=new THREE.Mesh(new THREE.BoxGeometry(.13,.045,.055),darkMat);hinge.position.set(x,1.31,-2.12);g.add(hinge);}
- const latch=new THREE.Mesh(new THREE.BoxGeometry(.12,.07,.035),trimMat);latch.position.set(0,1.31,-1.55);g.add(latch);
- // Rear driver position with padded seat and backrest, behind the passenger area.
- const driverBase=new THREE.Mesh(new THREE.BoxGeometry(.88,.16,.62),seatMat);
- driverBase.position.set(-.12,.73,1.45);g.add(driverBase);
- const driverBack=new THREE.Mesh(new THREE.BoxGeometry(.88,.58,.16),seatMat);
- driverBack.position.set(-.12,1.02,1.72);g.add(driverBack);
- const driverPedestal=new THREE.Mesh(new THREE.BoxGeometry(.18,.26,.2),darkMat);
- driverPedestal.position.set(-.12,.58,1.48);g.add(driverPedestal);
- // Low passenger cross-bench on the opposite side of the aft cockpit.
- const aftBench=new THREE.Mesh(new THREE.BoxGeometry(.86,.15,.48),innerMat);
- aftBench.position.set(.55,.64,2.12);g.add(aftBench);
- const benchEdge=new THREE.Mesh(new THREE.BoxGeometry(.88,.045,.5),trimMat);
- benchEdge.position.set(.55,.73,2.12);g.add(benchEdge);
+ // Side coamings and carpeted storage lockers.
  for(const side of [-1,1]){
-  const cleat=new THREE.Mesh(new THREE.BoxGeometry(.2,.055,.08),darkMat);cleat.position.set(side*.9,.57,2.35);g.add(cleat);
-  const grab=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.48,8),trimMat);grab.position.set(side*1.04,.87,-2.45);grab.rotation.z=Math.PI/2;g.add(grab);
+  const sideWall=new THREE.Mesh(new THREE.BoxGeometry(.12,.66,5.35),insideMat);
+  sideWall.position.set(side*1.14,.79,.02);sideWall.rotation.z=side*.035;g.add(sideWall);
+  const gunwale=new THREE.Mesh(new THREE.BoxGeometry(.17,.09,5.5),aluminum);
+  gunwale.position.set(side*1.2,1.13,.02);g.add(gunwale);
+  const locker=new THREE.Mesh(new THREE.BoxGeometry(.38,.34,1.25),deckMat);
+  locker.position.set(side*.82,.69,.48);g.add(locker);
+  const lid=new THREE.Mesh(new THREE.BoxGeometry(.4,.035,1.28),carpetMat);
+  lid.position.set(side*.82,.88,.48);g.add(lid);
+  const latch=new THREE.Mesh(new THREE.BoxGeometry(.1,.025,.035),dark);
+  latch.position.set(side*.82,.91,-.02);g.add(latch);
  }
- // Stern transom and a detailed outboard with a tiller arm extending to the driver's hand.
- const transom=new THREE.Mesh(new THREE.BoxGeometry(2.35,.42,.15),hullMat);transom.position.set(0,.18,2.78);g.add(transom);
- const motorMount=new THREE.Mesh(new THREE.BoxGeometry(.64,.22,.32),darkMat);motorMount.position.set(0,.49,2.91);g.add(motorMount);
- const motorLeg=new THREE.Mesh(new THREE.BoxGeometry(.16,.72,.18),trimMat);motorLeg.position.set(0,.02,3.04);g.add(motorLeg);
- const motor=new THREE.Mesh(new THREE.BoxGeometry(.55,.78,.5),darkMat);motor.position.set(0,.55,3.13);g.add(motor);
- const motorCowling=new THREE.Mesh(new THREE.BoxGeometry(.62,.34,.56),new THREE.MeshStandardMaterial({color:0x18252c,metalness:.52,roughness:.34}));motorCowling.position.set(0,1.08,3.1);g.add(motorCowling);
- const motorStripe=new THREE.Mesh(new THREE.BoxGeometry(.63,.045,.57),trimMat);motorStripe.position.set(0,1.02,3.1);g.add(motorStripe);
- const tillerPivot=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.18,12),darkMat);tillerPivot.position.set(.22,1.12,2.98);tillerPivot.rotation.z=Math.PI/2;g.add(tillerPivot);
- const tiller=new THREE.Mesh(new THREE.BoxGeometry(.82,.075,.12),darkMat);
- tiller.position.set(-.25,1.19,2.65);tiller.rotation.y=-.18;g.add(tiller);
- const tillerGrip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.24,10),seatMat);
- tillerGrip.position.set(-.65,1.2,2.57);tillerGrip.rotation.z=Math.PI/2;g.add(tillerGrip);
- const tillerControl=new THREE.Mesh(new THREE.BoxGeometry(.16,.1,.12),trimMat);
- tillerControl.position.set(-.62,1.26,2.57);g.add(tillerControl);
- const prop=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.18,10),darkMat);prop.position.set(0,-.43,3.13);g.add(prop);
+ // Pedestal swivel seats with rounded cushions and backs.
+ function addPedestalSeat(x,z,scale=1){
+  const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(.085,.11,.42,16),aluminum);
+  pedestal.position.set(x,.75,z);g.add(pedestal);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.22,.24,.07,20),dark);
+  base.position.set(x,.98,z);g.add(base);
+  const cushion=new THREE.Mesh(new THREE.BoxGeometry(.72*scale,.18,.66*scale),seatVinyl);
+  cushion.position.set(x,1.12,z);cushion.rotation.y=.04;g.add(cushion);
+  const pad=new THREE.Mesh(new THREE.BoxGeometry(.66*scale,.045,.6*scale),seatLight);
+  pad.position.set(x,1.225,z);g.add(pad);
+  const back=new THREE.Mesh(new THREE.BoxGeometry(.7*scale,.48,.15),seatVinyl);
+  back.position.set(x,1.43,z+.26*scale);back.rotation.x=-.1;g.add(back);
+  const backPad=new THREE.Mesh(new THREE.BoxGeometry(.64*scale,.39,.045),seatLight);
+  backPad.position.set(x,1.44,z+.17*scale);g.add(backPad);
+  const swivel=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.06,16),dark);
+  swivel.position.set(x,1.02,z);g.add(swivel);
+ }
+ addPedestalSeat(-.58,-.42,.96);
+ addPedestalSeat(.35,-2.22,.88);
+ // Open standing/shooter deck remains in the bow ahead of the forward seat.
+ // Low aft tiller-driver perch with a padded bench cushion.
+ const aftBench=new THREE.Mesh(new THREE.BoxGeometry(1.1,.2,.52),seatVinyl);
+ aftBench.position.set(-.28,.78,1.98);g.add(aftBench);
+ const aftPad=new THREE.Mesh(new THREE.BoxGeometry(1.06,.055,.48),seatLight);
+ aftPad.position.set(-.28,.91,1.98);g.add(aftPad);
+ // Fish finder / chartplotter on a short starboard-side mount.
+ const finderBase=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.3,12),aluminum);
+ finderBase.position.set(.88,.72,.12);g.add(finderBase);
+ const finderBody=new THREE.Mesh(new THREE.BoxGeometry(.38,.3,.13),dark);
+ finderBody.position.set(.88,.94,.08);finderBody.rotation.y=-.15;g.add(finderBody);
+ const finderScreen=new THREE.Mesh(new THREE.PlaneGeometry(.29,.2),screenMat);
+ finderScreen.position.set(.88,.95,.008);finderScreen.rotation.y=-.15;g.add(finderScreen);
+ const finderButtons=new THREE.Mesh(new THREE.BoxGeometry(.07,.17,.02),aluminum);
+ finderButtons.position.set(1.08,.94,.0);g.add(finderButtons);
+ // Bow and stern grab rails, cleats, and a transom.
+ for(const side of [-1,1]){
+  const cleat=new THREE.Mesh(new THREE.BoxGeometry(.2,.055,.08),dark);cleat.position.set(side*.98,.57,2.42);g.add(cleat);
+  const grab=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.48,8),aluminum);grab.position.set(side*1.04,.88,-2.55);grab.rotation.z=Math.PI/2;g.add(grab);
+ }
+ const transom=new THREE.Mesh(new THREE.BoxGeometry(2.5,.48,.16),hullMat);transom.position.set(0,.2,2.88);g.add(transom);
+ // Yamaha-inspired 90 hp four-stroke outboard, with lower leg, skeg, prop and tiller arm.
+ const mount=new THREE.Mesh(new THREE.BoxGeometry(.72,.22,.34),dark);mount.position.set(0,.51,2.99);g.add(mount);
+ const motorLeg=new THREE.Mesh(new THREE.BoxGeometry(.18,.9,.2),aluminum);motorLeg.position.set(0,-.02,3.12);g.add(motorLeg);
+ const lowerUnit=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),dark);lowerUnit.scale.set(1,.72,1.35);lowerUnit.position.set(0,-.43,3.2);g.add(lowerUnit);
+ const propHub=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.25,12),aluminum);propHub.rotation.x=Math.PI/2;propHub.position.set(0,-.43,3.42);g.add(propHub);
+ for(let i=0;i<3;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.07,.34,.045),aluminum);blade.position.set(Math.cos(i*2.094)*.16,-.43+Math.sin(i*2.094)*.16,3.44);blade.rotation.z=i*2.094;g.add(blade);}
+ const cowlingMat=new THREE.MeshStandardMaterial({color:0x26323b,metalness:.5,roughness:.32});
+ const cowling=new THREE.Mesh(new THREE.SphereGeometry(.48,24,18),cowlingMat);
+ cowling.scale.set(1.03,1.08,.92);cowling.position.set(0,1.02,3.13);g.add(cowling);
+ const cowlingStripe=new THREE.Mesh(new THREE.BoxGeometry(.78,.045,.48),aluminum);cowlingStripe.position.set(0,1.04,2.73);g.add(cowlingStripe);
+ const motorBadge=new THREE.Mesh(new THREE.BoxGeometry(.32,.12,.018),dark);motorBadge.position.set(0,1.22,2.7);g.add(motorBadge);
+ // Tiller grip reaches forward and slightly to port toward the operator's seat.
+ const pivot=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.18,12),dark);pivot.position.set(.22,1.12,2.91);pivot.rotation.z=Math.PI/2;g.add(pivot);
+ const tiller=new THREE.Mesh(new THREE.BoxGeometry(.92,.075,.11),dark);tiller.position.set(-.25,1.19,2.56);tiller.rotation.y=-.16;g.add(tiller);
+ const grip=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.25,12),seatVinyl);grip.position.set(-.69,1.2,2.49);grip.rotation.z=Math.PI/2;g.add(grip);
  return g;
 }
 let selectedBoat="lund",boat=makeBoat(selectedBoat);scene.add(boat);boat.position.set(0,-.3,0);
@@ -195,8 +224,22 @@ const stock=new THREE.Mesh(new THREE.BoxGeometry(.13,.13,.36),woodMat);stock.pos
 const sight=new THREE.Mesh(new THREE.BoxGeometry(.035,.035,.16),gunMat);sight.position.set(0,.11,-.27);weapon.add(sight);
 const scopeTube=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.38,16),new THREE.MeshStandardMaterial({color:0x17252b,metalness:.85,roughness:.22}));scopeTube.rotation.x=Math.PI/2;scopeTube.position.set(0,.16,-.34);weapon.add(scopeTube);const scopeLens=new THREE.Mesh(new THREE.CircleGeometry(.066,20),new THREE.MeshStandardMaterial({color:0x6f9da2,metalness:.55,roughness:.12,transparent:true,opacity:.72}));scopeLens.position.set(0,.16,-.535);weapon.add(scopeLens);weapon.position.set(.42,-.34,-.58);camera.add(weapon);scene.add(camera);let aiming=false;
 const muzzle=new THREE.PointLight(0xffc36b,0,5);muzzle.position.set(0,.02,-.84);weapon.add(muzzle);
-let audioCtx=null,engineOsc=null,engineGain=null,engineRumble=null,engineRumbleGain=null,iceNoise=null,iceFilter=null,iceGain=null,iceLfo=null,iceLfoGain=null;
-function initAudio(){if(audioCtx){audioCtx.resume();return;}audioCtx=new (window.AudioContext||window.webkitAudioContext)();engineOsc=audioCtx.createOscillator();engineOsc.type="sawtooth";engineOsc.frequency.value=48;engineGain=audioCtx.createGain();engineGain.gain.value=.0001;engineOsc.connect(engineGain).connect(audioCtx.destination);engineOsc.start();engineRumble=audioCtx.createOscillator();engineRumble.type="triangle";engineRumble.frequency.value=26;engineRumbleGain=audioCtx.createGain();engineRumbleGain.gain.value=.0001;engineRumble.connect(engineRumbleGain).connect(audioCtx.destination);engineRumble.start();scheduleSealCall();const buffer=audioCtx.createBuffer(1,audioCtx.sampleRate*2,audioCtx.sampleRate),samples=buffer.getChannelData(0);for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*(.35+Math.random()*.65);iceNoise=audioCtx.createBufferSource();iceNoise.buffer=buffer;iceNoise.loop=true;iceFilter=audioCtx.createBiquadFilter();iceFilter.type="bandpass";iceFilter.frequency.value=850;iceFilter.Q.value=.7;iceGain=audioCtx.createGain();iceGain.gain.value=.0001;iceNoise.connect(iceFilter).connect(iceGain).connect(audioCtx.destination);iceNoise.start();iceLfo=audioCtx.createOscillator();iceLfo.type="sine";iceLfo.frequency.value=3.2;iceLfoGain=audioCtx.createGain();iceLfoGain.gain.value=230;iceLfo.connect(iceLfoGain).connect(iceFilter.frequency);iceLfo.start();audioCtx.resume();}
+let audioCtx=null,engineAudio=null,iceNoise=null,iceFilter=null,iceGain=null,iceLfo=null,iceLfoGain=null;
+function initAudio(){
+ if(audioCtx){audioCtx.resume();if(engineAudio)engineAudio.play().catch(()=>{});return;}
+ audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+ engineAudio=new Audio("./outboard-reference-loop.mp3");engineAudio.loop=true;engineAudio.preload="auto";engineAudio.volume=.16;
+ engineAudio.play().catch(()=>{});
+ scheduleSealCall();
+ const buffer=audioCtx.createBuffer(1,audioCtx.sampleRate*2,audioCtx.sampleRate),samples=buffer.getChannelData(0);
+ for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*(.35+Math.random()*.65);
+ iceNoise=audioCtx.createBufferSource();iceNoise.buffer=buffer;iceNoise.loop=true;
+ iceFilter=audioCtx.createBiquadFilter();iceFilter.type="bandpass";iceFilter.frequency.value=850;iceFilter.Q.value=.7;
+ iceGain=audioCtx.createGain();iceGain.gain.value=.0001;iceNoise.connect(iceFilter).connect(iceGain).connect(audioCtx.destination);iceNoise.start();
+ iceLfo=audioCtx.createOscillator();iceLfo.type="sine";iceLfo.frequency.value=3.2;
+ iceLfoGain=audioCtx.createGain();iceLfoGain.gain.value=230;iceLfo.connect(iceLfoGain).connect(iceFilter.frequency);iceLfo.start();
+ audioCtx.resume();
+}
 
 let sealCallTimer=null;
 function playSealCall(){if(!audioCtx||!started)return;const now=audioCtx.currentTime,duration=.45+Math.random()*.5,base=125+Math.random()*90,osc=audioCtx.createOscillator(),harm=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain(),vib=audioCtx.createOscillator(),vibGain=audioCtx.createGain();osc.type="sawtooth";harm.type="sine";osc.frequency.setValueAtTime(base,now);osc.frequency.exponentialRampToValueAtTime(base*.72,now+duration);harm.frequency.setValueAtTime(base*.5,now);harm.frequency.exponentialRampToValueAtTime(base*.42,now+duration);vib.frequency.value=6;vibGain.gain.value=base*.025;vib.connect(vibGain).connect(osc.frequency);filter.type="lowpass";filter.frequency.value=700;gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.025,now+.07);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);osc.connect(filter);harm.connect(filter);filter.connect(gain).connect(audioCtx.destination);osc.start(now);harm.start(now);vib.start(now);osc.stop(now+duration+.02);harm.stop(now+duration+.02);vib.stop(now+duration+.02);}
@@ -227,7 +270,20 @@ function soundShot(){
  boltGain.gain.setValueAtTime(.0001,now);boltGain.gain.setValueAtTime(.0001,now+.265);boltGain.gain.exponentialRampToValueAtTime(.12,now+.285);boltGain.gain.exponentialRampToValueAtTime(.0001,now+.39);
  boltNoise.connect(boltFilter).connect(boltGain).connect(ctx.destination);boltNoise.start(now+.27);
 }
-function updateEngineSound(){if(!audioCtx)return;const power=Math.min(1,Math.abs(velocity)/8);engineOsc.frequency.setTargetAtTime(38+power*92,audioCtx.currentTime,.12);engineGain.gain.setTargetAtTime(.009+power*.028,audioCtx.currentTime,.18);engineRumble.frequency.setTargetAtTime(24+power*18,audioCtx.currentTime,.2);engineRumbleGain.gain.setTargetAtTime(.006+power*.022,audioCtx.currentTime,.22);let nearest=1e6;for(const ice of iceFields){const d=Math.hypot(boat.position.x-ice.x,boat.position.z-ice.z)-ice.radius;if(d<nearest)nearest=d;}const scrape=power>0.04&&nearest<3.8?Math.max(0,1-nearest/3.8)*Math.min(1,power*2):0;iceGain.gain.setTargetAtTime(scrape*.075,audioCtx.currentTime,.08);iceFilter.frequency.setTargetAtTime(500+scrape*1250+power*180,audioCtx.currentTime,.09);iceLfo.frequency.setTargetAtTime(2.5+scrape*9,audioCtx.currentTime,.12);}
+function updateEngineSound(){
+ if(!audioCtx)return;
+ const power=Math.min(1,Math.abs(velocity)/8),now=audioCtx.currentTime;
+ if(engineAudio){
+  engineAudio.volume=Math.min(.88,.13+power*.62);
+  engineAudio.playbackRate=.88+power*.32;
+  if(engineAudio.paused&&started)engineAudio.play().catch(()=>{});
+ }
+ let nearest=1e6;for(const ice of iceFields){const d=Math.hypot(boat.position.x-ice.x,boat.position.z-ice.z)-ice.radius;if(d<nearest)nearest=d;}
+ const scrape=power>0.04&&nearest<3.8?Math.max(0,1-nearest/3.8)*Math.min(1,power*2):0;
+ iceGain.gain.setTargetAtTime(scrape*.075,now,.08);
+ iceFilter.frequency.setTargetAtTime(500+scrape*1250+power*180,now,.09);
+ iceLfo.frequency.setTargetAtTime(2.5+scrape*9,now,.12);
+}
 
 const weatherTypes=["CLEAR","SNOW","RAIN","ARCTIC FOG","STORM"];let weatherIndex=0;
 const weatherGeo=new THREE.BufferGeometry(),weatherCount=850,weatherPositions=new Float32Array(weatherCount*3);
