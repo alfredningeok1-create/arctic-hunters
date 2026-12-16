@@ -27,24 +27,41 @@ for(let i=0;i<92;i++){
  const group=makeIce(x,z,sx,sz,a);
  iceFields.push({x,z,sx,sz,rotation:a,radius:Math.max(sx,sz)+2,group,phase:group.userData.phase});
 }
-// Broad sandy shoreline island: a distinct beach beside the open Arctic water.
+// Long, low Arctic gravel beach based on the shoreline reference photo.
 const beachGroup=new THREE.Group();
-const sandMat=new THREE.MeshStandardMaterial({color:0xc5b58c,roughness:1});
-const wetSandMat=new THREE.MeshStandardMaterial({color:0x9d9b7b,roughness:1});
+const sandMat=new THREE.MeshStandardMaterial({color:0x776d5b,roughness:1});
+const pebbleMat=new THREE.MeshStandardMaterial({color:0x5c584f,roughness:1});
+const wetSandMat=new THREE.MeshStandardMaterial({color:0x494d49,roughness:1});
 const beachShape=new THREE.Shape();
-beachShape.moveTo(-34,-9);beachShape.bezierCurveTo(-31,-24,-13,-32,5,-29);
-beachShape.bezierCurveTo(24,-26,36,-12,34,4);beachShape.bezierCurveTo(31,19,13,28,-6,26);
-beachShape.bezierCurveTo(-24,24,-38,9,-34,-9);
-const beachMesh=new THREE.Mesh(new THREE.ShapeGeometry(beachShape,24),sandMat);
-beachMesh.rotation.x=-Math.PI/2;beachMesh.position.y=.16;beachGroup.add(beachMesh);
-const wetShore=new THREE.Mesh(new THREE.RingGeometry(28,35,48),wetSandMat);
-wetShore.rotation.x=-Math.PI/2;wetShore.scale.set(1,.82,1);wetShore.position.y=-.18;beachGroup.add(wetShore);
-for(let i=0;i<11;i++){
- const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.55+(i%4)*.32,0),iceBaseMat);
- rock.scale.set(1.2,.55,.85);rock.position.set(Math.sin(i*2.4)*29,.22,Math.cos(i*2.4)*22);
- rock.rotation.y=i*.8;rock.castShadow=true;beachGroup.add(rock);
+beachShape.moveTo(-52,-34);beachShape.bezierCurveTo(-30,-39,28,-38,52,-29);
+beachShape.lineTo(53,12);beachShape.bezierCurveTo(35,17,22,14,8,18);
+beachShape.bezierCurveTo(-12,21,-30,14,-53,19);beachShape.closePath();
+const beachMesh=new THREE.Mesh(new THREE.ShapeGeometry(beachShape,36),sandMat);
+beachMesh.rotation.x=-Math.PI/2;beachMesh.position.y=.12;beachMesh.receiveShadow=true;beachGroup.add(beachMesh);
+const wetBandShape=new THREE.Shape();wetBandShape.moveTo(-53,10);wetBandShape.bezierCurveTo(-28,7,25,9,53,5);wetBandShape.lineTo(53,13);wetBandShape.bezierCurveTo(25,18,-25,18,-53,19);wetBandShape.closePath();
+const wetBand=new THREE.Mesh(new THREE.ShapeGeometry(wetBandShape,24),wetSandMat);wetBand.rotation.x=-Math.PI/2;wetBand.position.y=.145;beachGroup.add(wetBand);
+for(let i=0;i<520;i++){
+ const r=.07+Math.random()*.2,pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0),i%5===0?iceBaseMat:pebbleMat);
+ pebble.scale.set(1.35,.42,.82);pebble.position.set((Math.random()-.5)*102,.19+Math.random()*.035,-25+Math.random()*39);
+ pebble.rotation.y=Math.random()*Math.PI;pebble.castShadow=true;beachGroup.add(pebble);
+}
+for(let i=0;i<18;i++){
+ const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+(i%4)*.24,0),iceBaseMat);
+ rock.scale.set(1.5,.62,1.05);rock.position.set((Math.random()-.5)*96,.24,-25+Math.random()*17);
+ rock.rotation.y=Math.random()*Math.PI;rock.castShadow=true;beachGroup.add(rock);
 }
 beachGroup.position.set(-158,0,8);scene.add(beachGroup);
+const shoreWaves=[];
+for(let i=0;i<4;i++){
+ const mat=new THREE.MeshBasicMaterial({color:i===0?0xf0f2ed:0xdce7e5,transparent:true,opacity:.58-i*.09,depthWrite:false,side:THREE.DoubleSide});
+ const geo=new THREE.PlaneGeometry(104,1.25+i*.55,1,1);
+ const wave=new THREE.Mesh(geo,mat);wave.rotation.x=-Math.PI/2;wave.position.set(-158,-.48,29+i*3.4);wave.userData={phase:i*1.8,baseZ:29+i*3.4};scene.add(wave);shoreWaves.push(wave);
+}
+const shoreFoam=[];
+for(let i=0;i<95;i++){
+ const foam=new THREE.Mesh(new THREE.CircleGeometry(.12+Math.random()*.32,7),new THREE.MeshBasicMaterial({color:0xe5eeeb,transparent:true,opacity:.35+Math.random()*.4,depthWrite:false}));
+ foam.rotation.x=-Math.PI/2;foam.position.set(-210+Math.random()*104,-.46,24+Math.random()*14);foam.userData={phase:Math.random()*Math.PI*2,drift:.35+Math.random()*.65};scene.add(foam);shoreFoam.push(foam);
+}
 function makeOpenBowheadSkiff(){
  const g=new THREE.Group(),al=new THREE.MeshStandardMaterial({color:0xbecbce,metalness:.72,roughness:.34}),inside=new THREE.MeshStandardMaterial({color:0x87999c,metalness:.32,roughness:.55}),orange=new THREE.MeshStandardMaterial({color:0xb96b31,roughness:.58}),dark=new THREE.MeshStandardMaterial({color:0x273940,metalness:.55,roughness:.4});
  const hull=new THREE.Mesh(new THREE.BoxGeometry(2.25,.52,5.7),al);hull.position.y=.08;g.add(hull);
@@ -529,6 +546,8 @@ function animate(t){
   waterGeo.computeVertexNormals();updateEffects(dt,t);updateHarpoonFlight(dt,t);updateTowRig(t);if(throwAnim>0){throwAnim=Math.max(0,throwAnim-dt);const p=1-throwAnim/.28;heldHarpoon.position.set(.48+p*.32,-.36-p*.12,-.62-p*.48);heldHarpoon.rotation.x=-p*.45;heldHarpoon.visible=selectedWeapon==="harpoon";}else{heldHarpoon.position.set(.48,-.36,-.62);heldHarpoon.rotation.set(0,0,-.12);heldHarpoon.visible=selectedWeapon==="harpoon";}
   if(towTarget&&towTarget.visible&&towTarget.userData.towEnd){const delta=towTarget.userData.towEnd.clone().sub(towTarget.position),distance=delta.length();if(distance>.18){const step=Math.min(distance,dt*2.6);towTarget.position.addScaledVector(delta.normalize(),step);towTarget.rotation.y=Math.atan2(delta.x,delta.z);towTarget.position.y=-.12+Math.sin(t*.003)*.035;}else{towTarget.position.copy(towTarget.userData.towEnd);towTarget.position.y=-.04;}}
   waterMat.color.setHSL(.53,.42,.205+Math.sin(t*.0004)*.012);
+  for(const w of shoreWaves){const pulse=Math.sin(t*.00105+w.userData.phase);w.position.z=w.userData.baseZ-pulse*2.15;w.material.opacity=.24+Math.max(0,pulse)*.48;w.scale.x=1+.025*Math.sin(t*.0008+w.userData.phase);}
+  for(const f of shoreFoam){const phase=t*.0012+f.userData.phase;f.position.z+=Math.sin(phase)*.0035*f.userData.drift;f.position.x+=Math.cos(phase*.7)*.002;f.material.opacity=.18+(Math.sin(phase)+1)*.16;f.scale.setScalar(.72+.35*(Math.sin(phase)+1));}
   for(const ice of iceFields){if(ice.group){ice.group.position.y=Math.sin(t*.00045+ice.phase)*.035;ice.group.rotation.z=Math.sin(t*.0003+ice.phase)*.003;ice.group.rotation.x=Math.cos(t*.00034+ice.phase)*.002;}}
   for(const w of localWalruses){const u=w.userData;if(u.state!=="swimming")continue;w.position.y=u.baseY+oceanWave(w.position.x,w.position.z,t)*.035+Math.sin(t*.0008+u.phase)*.018;w.rotation.z=Math.sin(t*.00065+u.phase)*.018;w.rotation.x=Math.cos(t*.00055+u.phase)*.012;u.head.rotation.x=Math.sin(t*.0007+u.phase)*.035;u.flippers.forEach((f,i)=>{f.rotation.z=Math.sin(t*.001+u.phase+i)*.035;});}
   for(const s of localSeals){
