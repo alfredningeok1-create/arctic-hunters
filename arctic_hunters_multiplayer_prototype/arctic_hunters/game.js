@@ -29,44 +29,120 @@ for(let i=0;i<92;i++){
 }
 // One continuous, extra-long Arctic gravel beach based on the shoreline reference photo.
 const beachGroup=new THREE.Group();
-const sandMat=new THREE.MeshStandardMaterial({color:0x776d5b,roughness:1});
-const pebbleMat=new THREE.MeshStandardMaterial({color:0x5c584f,roughness:1});
-const wetSandMat=new THREE.MeshStandardMaterial({color:0x494d49,roughness:1});
+const sandMat=new THREE.MeshStandardMaterial({color:0x625f52,roughness:1});
+const pebbleMat=new THREE.MeshStandardMaterial({color:0x45433f,roughness:1});
+const wetSandMat=new THREE.MeshStandardMaterial({color:0x343a39,roughness:1});
 const beachShape=new THREE.Shape();
-beachShape.moveTo(-150,-34);
-beachShape.bezierCurveTo(-92,-40,82,-39,150,-29);
-beachShape.lineTo(151,12);
-beachShape.bezierCurveTo(102,17,66,14,20,18);
-beachShape.bezierCurveTo(-36,21,-96,14,-151,19);
+// Compact, irregular tundra waterfront around the village and lagoon — no long beach.
+beachShape.moveTo(-155,-91);
+beachShape.bezierCurveTo(-128,-105,-87,-102,-58,-91);
+beachShape.bezierCurveTo(-25,-80,8,-93,38,-85);
+beachShape.bezierCurveTo(69,-78,112,-65,126,-39);
+beachShape.bezierCurveTo(140,-13,121,18,91,28);
+beachShape.bezierCurveTo(54,42,11,34,-24,29);
+beachShape.bezierCurveTo(-67,24,-112,33,-143,10);
+beachShape.bezierCurveTo(-164,-7,-171,-67,-155,-91);
 beachShape.closePath();
+// Open lagoon basin and a channel from the ocean through the waterfront.
+const lagoonCut=new THREE.Path();
+lagoonCut.absellipse(58,-47,20.5,16,0,Math.PI*2,true,0);
+beachShape.holes.push(lagoonCut);
+const inletCut=new THREE.Path();
+inletCut.moveTo(75,-39);inletCut.lineTo(89,-39);inletCut.lineTo(89,24);inletCut.lineTo(75,24);inletCut.closePath();
+beachShape.holes.push(inletCut);
 const beachMesh=new THREE.Mesh(new THREE.ShapeGeometry(beachShape,72),sandMat);
 beachMesh.rotation.x=-Math.PI/2;beachMesh.position.y=.12;beachMesh.receiveShadow=true;beachGroup.add(beachMesh);
-const wetBandShape=new THREE.Shape();
-wetBandShape.moveTo(-151,10);wetBandShape.bezierCurveTo(-82,7,80,9,151,5);
-wetBandShape.lineTo(151,13);wetBandShape.bezierCurveTo(80,18,-80,18,-151,19);wetBandShape.closePath();
-const wetBand=new THREE.Mesh(new THREE.ShapeGeometry(wetBandShape,60),wetSandMat);
-wetBand.rotation.x=-Math.PI/2;wetBand.position.y=.145;beachGroup.add(wetBand);
-for(let i=0;i<1500;i++){
+// Small Arctic coastal town set back from the continuous beach.
+const townMat=new THREE.MeshStandardMaterial({color:0x8b3f2d,roughness:.9});
+const blueTownMat=new THREE.MeshStandardMaterial({color:0x3f6672,roughness:.9});
+const paleTownMat=new THREE.MeshStandardMaterial({color:0xc5c0ad,roughness:.95});
+const roofMat=new THREE.MeshStandardMaterial({color:0x303a3d,roughness:.95});
+const trimMat=new THREE.MeshStandardMaterial({color:0xe3dfd1,roughness:.8});
+const roadMat=new THREE.MeshStandardMaterial({color:0x555653,roughness:1});
+const road=new THREE.Mesh(new THREE.PlaneGeometry(112,4),roadMat);
+road.rotation.x=-Math.PI/2;road.position.set(-91,.17,-42);beachGroup.add(road);
+// Raised tundra bank; the small settlement sits together at one end of the shore.
+const tundraBank=new THREE.Mesh(new THREE.BoxGeometry(128,3.8,24),new THREE.MeshStandardMaterial({color:0x625f52,roughness:1}));
+tundraBank.position.set(-91,1.75,-68);beachGroup.add(tundraBank);
+for(let i=0;i<7;i++){
+ const x=-145+i*16+(i%2?2:-2),z=-65-(i%3)*3;
+ const w=9+(i%3)*1.8,d=7+(i%2)*2;
+ const wallMat=i%3===0?townMat:(i%3===1?blueTownMat:paleTownMat);
+ const cabin=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,5.2,d),wallMat);body.position.y=2.8;cabin.add(body);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(w*.78,3.3,4),roofMat);roof.rotation.y=Math.PI/4;roof.position.y=7;cabin.add(roof);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(1.35,2.8,.14),roofMat);door.position.set(0,1.55,d/2+.08);cabin.add(door);
+ for(const side of [-1,1]){
+  const win=new THREE.Mesh(new THREE.BoxGeometry(1.65,1.35,.16),trimMat);win.position.set(side*w*.27,3.5,d/2+.09);cabin.add(win);
+  const pane=new THREE.Mesh(new THREE.BoxGeometry(1.25,1,.18),blueTownMat);pane.position.set(side*w*.27,3.5,d/2+.16);cabin.add(pane);
+ }
+ cabin.position.set(x,3.65,z);beachGroup.add(cabin);
+}
+for(let i=0;i<4;i++){
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,7,6),roofMat);
+ pole.position.set(-142+i*22,7.1,-81);beachGroup.add(pole);
+ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.32,8,8),trimMat);lamp.position.set(-142+i*22,10.7,-81);beachGroup.add(lamp);
+}
+// More lived-in Arctic settlement details: varied cabin roofs, porches, chimneys and utility lines.
+const chimneyMat=new THREE.MeshStandardMaterial({color:0x514d47,roughness:.95});
+const woodMat=new THREE.MeshStandardMaterial({color:0x6c5744,roughness:.98});
+const windowGlowMat=new THREE.MeshStandardMaterial({color:0xf2d69a,emissive:0x6c4a20,emissiveIntensity:.24,roughness:.6});
+for(let i=0;i<7;i++){
+ const x=-145+i*16+(i%2?2:-2),z=-65-(i%3)*3,w=9+(i%3)*1.8,d=7+(i%2)*2;
+ const porch=new THREE.Mesh(new THREE.BoxGeometry(w*.82,.24,2.1),woodMat);porch.position.set(x,.45,z+d/2+1);beachGroup.add(porch);
+ for(let p=-1;p<=1;p++){const post=new THREE.Mesh(new THREE.BoxGeometry(.16,1.6,.16),woodMat);post.position.set(x+p*w*.32,1.2,z+d/2+1.8);beachGroup.add(post);}
+ const chimney=new THREE.Mesh(new THREE.BoxGeometry(1.1,2.2,1.1),chimneyMat);chimney.position.set(x+w*.28,9.1,z-1);beachGroup.add(chimney);
+ for(let side of [-1,1]){const lit=new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.12),windowGlowMat);lit.position.set(x+side*w*.27,3.5,z+d/2+.23);beachGroup.add(lit);}
+}
+// Main village boat landing: a single long pier with fenders and mooring posts.
+const dockWood=new THREE.MeshStandardMaterial({color:0x665344,roughness:.98});
+const dockMetal=new THREE.MeshStandardMaterial({color:0x3d4545,metalness:.45,roughness:.7});
+const mainDock=new THREE.Group();
+const mainDeck=new THREE.Mesh(new THREE.BoxGeometry(5,.5,31),dockWood);mainDeck.position.y=.12;mainDock.add(mainDeck);
+for(let z=-13;z<=13;z+=5){for(let x of [-2,2]){const pile=new THREE.Mesh(new THREE.CylinderGeometry(.24,.3,2.2,8),dockWood);pile.position.set(x,-.65,z);mainDock.add(pile);}}
+for(let z of [-14,14])for(let x of [-2,2]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.24,.28,1.8,8),dockMetal);post.position.set(x,.95,z);mainDock.add(post);}
+mainDock.position.set(112,-.15,7);beachGroup.add(mainDock);
+// A sheltered lagoon and a navigable inlet connecting it to the open water.
+const lagoonWaterMat=new THREE.MeshStandardMaterial({color:0x285867,roughness:.2,metalness:.18,transparent:true,opacity:.96});
+const lagoon=new THREE.Mesh(new THREE.CircleGeometry(19,64),lagoonWaterMat);lagoon.rotation.x=-Math.PI/2;lagoon.scale.set(1.35,1,1);lagoon.position.set(58,-.67,-47);beachGroup.add(lagoon);
+const inlet=new THREE.Mesh(new THREE.PlaneGeometry(13,62),lagoonWaterMat);inlet.rotation.x=-Math.PI/2;inlet.position.set(82,-.665,-7.5);beachGroup.add(inlet);
+const bankMat=new THREE.MeshStandardMaterial({color:0x55534a,roughness:1});
+for(let i=0;i<88;i++){
+ const a=i/88*Math.PI*2,r=25+Math.random()*2;
+ const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.7+Math.random()*.9,0),i%3===0?iceBaseMat:bankMat);
+ stone.scale.set(1.5,.55,1);stone.position.set(58+Math.cos(a)*r,.12,-47+Math.sin(a)*r*.78);stone.rotation.y=Math.random()*Math.PI;beachGroup.add(stone);
+}
+for(let i=0;i<24;i++){
+ const z=-34+i*1.5;
+ for(let side of [-1,1]){const stone=new THREE.Mesh(new THREE.DodecahedronGeometry(.65,0),bankMat);stone.scale.set(1.4,.5,1);stone.position.set(82+side*7,.12,z);beachGroup.add(stone);}
+}
+// Second, smaller wooden dock inside the sheltered lagoon.
+const lagoonDock=new THREE.Group();
+const lagoonDeck=new THREE.Mesh(new THREE.BoxGeometry(4,.42,13),dockWood);lagoonDeck.position.y=.04;lagoonDock.add(lagoonDeck);
+for(let z=-5;z<=5;z+=5)for(let x of [-1.6,1.6]){const pile=new THREE.Mesh(new THREE.CylinderGeometry(.2,.24,1.7,8),dockWood);pile.position.set(x,-.7,z);lagoonDock.add(pile);}
+for(let z of [-6,6]){const cleat=new THREE.Mesh(new THREE.BoxGeometry(.55,.25,.25),dockMetal);cleat.position.set(0,.38,z);lagoonDock.add(cleat);}
+lagoonDock.position.set(58,-.12,-47);lagoonDock.rotation.y=Math.PI/2;beachGroup.add(lagoonDock);
+for(let i=0;i<620;i++){
  const r=.07+Math.random()*.2,pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0),i%5===0?iceBaseMat:pebbleMat);
- pebble.scale.set(1.35,.42,.82);pebble.position.set((Math.random()-.5)*298,.19+Math.random()*.035,-25+Math.random()*39);
+ pebble.scale.set(1.35,.42,.82);pebble.position.set(-100+Math.random()*220,.19+Math.random()*.035,-25+Math.random()*39);
  pebble.rotation.y=Math.random()*Math.PI;pebble.castShadow=true;beachGroup.add(pebble);
 }
-for(let i=0;i<52;i++){
+for(let i=0;i<36;i++){
  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+(i%4)*.24,0),iceBaseMat);
- rock.scale.set(1.5,.62,1.05);rock.position.set((Math.random()-.5)*282,.24,-25+Math.random()*17);
+ rock.scale.set(1.5,.62,1.05);rock.position.set(-100+Math.random()*220,.24,-25+Math.random()*17);
  rock.rotation.y=Math.random()*Math.PI;rock.castShadow=true;beachGroup.add(rock);
 }
 beachGroup.position.set(-158,0,8);scene.add(beachGroup);
 const shoreWaves=[];
 for(let i=0;i<5;i++){
  const mat=new THREE.MeshBasicMaterial({color:i===0?0xf0f2ed:0xdce7e5,transparent:true,opacity:.58-i*.09,depthWrite:false,side:THREE.DoubleSide});
- const geo=new THREE.PlaneGeometry(300,1.25+i*.55,1,1);
- const wave=new THREE.Mesh(geo,mat);wave.rotation.x=-Math.PI/2;wave.position.set(-158,-.48,29+i*3.4);wave.userData={phase:i*1.8,baseZ:29+i*3.4};scene.add(wave);shoreWaves.push(wave);
+ const geo=new THREE.PlaneGeometry(110,1.25+i*.55,1,1);
+ const wave=new THREE.Mesh(geo,mat);wave.rotation.x=-Math.PI/2;wave.position.set(-158,-.48,24+i*2.4);wave.userData={phase:i*1.8,baseZ:24+i*2.4};scene.add(wave);shoreWaves.push(wave);
 }
 const shoreFoam=[];
-for(let i=0;i<260;i++){
+for(let i=0;i<100;i++){
  const foam=new THREE.Mesh(new THREE.CircleGeometry(.12+Math.random()*.32,7),new THREE.MeshBasicMaterial({color:0xe5eeeb,transparent:true,opacity:.35+Math.random()*.4,depthWrite:false}));
- foam.rotation.x=-Math.PI/2;foam.position.set(-308+Math.random()*300,-.46,24+Math.random()*14);foam.userData={phase:Math.random()*Math.PI*2,drift:.35+Math.random()*.65};scene.add(foam);shoreFoam.push(foam);
+ foam.rotation.x=-Math.PI/2;foam.position.set(-213+Math.random()*110,-.46,20+Math.random()*12);foam.userData={phase:Math.random()*Math.PI*2,drift:.35+Math.random()*.65};scene.add(foam);shoreFoam.push(foam);
 }
 function makeOpenBowheadSkiff(){
  const g=new THREE.Group(),al=new THREE.MeshStandardMaterial({color:0xbecbce,metalness:.72,roughness:.34}),inside=new THREE.MeshStandardMaterial({color:0x87999c,metalness:.32,roughness:.55}),orange=new THREE.MeshStandardMaterial({color:0xb96b31,roughness:.58}),dark=new THREE.MeshStandardMaterial({color:0x273940,metalness:.55,roughness:.4});
