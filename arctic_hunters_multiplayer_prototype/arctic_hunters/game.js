@@ -187,7 +187,7 @@ function makeWalrus(x,z,id){
 }
 for(let i=0;i<4;i++){const ice=iceFields[(i*19+11)%iceFields.length];makeWalrus(ice.x+(i%2?-.55:.55),ice.z+(i%3-.8)*.42,"walrus-"+i);}
 
-let yaw=0,pitch=0,started=false,locked=false,velocity=0,lastSend=0;const keys={},toastEl=document.querySelector("#toast");
+let yaw=0,pitch=0,started=false,locked=false,velocity=0,rudderAngle=0,lastSend=0;const keys={},toastEl=document.querySelector("#toast");
 const weapon=new THREE.Group();const gunMat=new THREE.MeshStandardMaterial({color:0x26343a,metalness:.72,roughness:.32}),woodMat=new THREE.MeshStandardMaterial({color:0x71543a,roughness:.72});
 const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.78,16),gunMat);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.02,-.42);weapon.add(barrel);const muzzleBrake=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.12,12),gunMat);muzzleBrake.rotation.x=Math.PI/2;muzzleBrake.position.set(0,.02,-.84);weapon.add(muzzleBrake);const foregrip=new THREE.Mesh(new THREE.BoxGeometry(.12,.13,.22),woodMat);foregrip.position.set(0,-.09,-.37);weapon.add(foregrip);const magazine=new THREE.Mesh(new THREE.BoxGeometry(.11,.22,.16),gunMat);magazine.position.set(0,-.18,-.1);weapon.add(magazine);const triggerGuard=new THREE.Mesh(new THREE.TorusGeometry(.065,.012,6,14),gunMat);triggerGuard.position.set(0,-.12,.01);weapon.add(triggerGuard);const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.18,8),gunMat);bolt.rotation.z=Math.PI/2;bolt.position.set(.1,.025,-.1);weapon.add(bolt);
 const receiver=new THREE.Mesh(new THREE.BoxGeometry(.16,.15,.32),gunMat);receiver.position.set(0,-.025,-.12);weapon.add(receiver);
@@ -362,11 +362,18 @@ function animate(t){
  const dt=Math.min(.04,(t-(animate.last||t))/1000);animate.last=t;
  if(started){
   const throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0),rudder=(keys.KeyD?1:0)-(keys.KeyA?1:0);
-  // Heavy outboard response: gradual acceleration, coasting drag, and reduced steering at rest.
-  velocity+=(throttle*2.25-velocity*(throttle===0?.16:.34))*dt;
-  velocity=Math.max(-2.6,Math.min(8.2,velocity));
-  const speedFactor=Math.min(1,Math.abs(velocity)/2.4);
-  yaw+=rudder*dt*(.18+speedFactor*.72);
+  // Outboard handling: throttle builds momentum, neutral coasts, and reverse has less thrust.
+  const forwardLimit=8.2,reverseLimit=2.25;
+  const thrust=throttle>0?2.65:throttle<0?1.55:0;
+  velocity+=(throttle>0?thrust:throttle<0?-thrust:0)*dt;
+  const drag=throttle===0?.105:throttle*velocity>0?.19:.72;
+  velocity-=velocity*drag*dt;
+  velocity=THREE.MathUtils.clamp(velocity,-reverseLimit,forwardLimit);
+  const speedFactor=Math.min(1,Math.abs(velocity)/3.1);
+  // The tiller has a little weight and lag; steering authority grows with water speed.
+  rudderAngle+=(rudder-rudderAngle)*Math.min(1,dt*(rudder===0?1.45:2.35));
+  const steeringGrip=.035+speedFactor*.78;
+  yaw+=rudderAngle*dt*steeringGrip*(velocity<-.12?-.72:1);
   const moveX=-Math.sin(yaw)*velocity*dt,moveZ=-Math.cos(yaw)*velocity*dt;
   // Collision uses the boat's real hull outline, not a large safety bubble.
   // This keeps narrow open-water leads between separate floes navigable.
@@ -420,12 +427,22 @@ function animate(t){
    if(!animate.iceBumpAt||t-animate.iceBumpAt>900){toast("ICE EDGE — STEER THROUGH OPEN WATER");animate.iceBumpAt=t;}
   }
   if(blocked)velocity*=.86;
-  const wave=oceanWave(boat.position.x,boat.position.z,t),waveAhead=oceanWave(boat.position.x-Math.sin(yaw)*2.4,boat.position.z-Math.cos(yaw)*2.4,t),waveSide=oceanWave(boat.position.x+Math.cos(yaw)*1.2,boat.position.z-Math.sin(yaw)*1.2,t);
-  const targetY=-.3+wave*.22;
-  boat.position.y+=(targetY-boat.position.y)*Math.min(1,dt*2.8);
+  // Sample the moving sea around the hull so bow/stern and port/starboard rise independently.
+  const wave=oceanWave(boat.position.x,boat.position.z,t);
+  const bowWave=oceanWave(boat.position.x-Math.sin(yaw)*2.65,boat.position.z-Math.cos(yaw)*2.65,t);
+  const sternWave=oceanWave(boat.position.x+Math.sin(yaw)*2.35,boat.position.z+Math.cos(yaw)*2.35,t);
+  const portWave=oceanWave(boat.position.x-Math.cos(yaw)*1.05,boat.position.z+Math.sin(yaw)*1.05,t);
+  const starboardWave=oceanWave(boat.position.x+Math.cos(yaw)*1.05,boat.position.z-Math.sin(yaw)*1.05,t);
+  const heave=(wave*.58+(bowWave+sternWave)*.21)*.78;
+  const targetY=-.3+heave;
+  boat.position.y+=(targetY-boat.position.y)*Math.min(1,dt*2.05);
   boat.rotation.y=yaw;
-  boat.rotation.x+=(Math.atan2(waveAhead-wave,2.4)*.42-boat.rotation.x)*Math.min(1,dt*1.8);
-  boat.rotation.z+=(-Math.atan2(waveSide-wave,1.2)*.3-rudder*speedFactor*.025-boat.rotation.z)*Math.min(1,dt*2.2);
+  const wavePitch=Math.atan2(sternWave-bowWave,5)*.78;
+  const waveRoll=Math.atan2(portWave-starboardWave,2.1)*.82;
+  const accelerationPitch=throttle>0?-.025*speedFactor:throttle<0?.018*speedFactor:0;
+  const steeringRoll=-rudderAngle*speedFactor*.045;
+  boat.rotation.x+=(wavePitch+accelerationPitch-boat.rotation.x)*Math.min(1,dt*1.65);
+  boat.rotation.z+=(waveRoll+steeringRoll-boat.rotation.z)*Math.min(1,dt*1.75);
   // Low seated first-person view from aft of the bow, with the boat itself visible.
   const localEye=new THREE.Vector3(0,aiming?1.82:1.48,1.05);const eye=boat.localToWorld(localEye);
   camera.position.copy(eye);camera.position.y+=Math.sin(t*.0019)*.025;
