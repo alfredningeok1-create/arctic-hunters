@@ -39,6 +39,13 @@ beachShape.lineTo(151,12);
 beachShape.bezierCurveTo(102,17,66,14,20,18);
 beachShape.bezierCurveTo(-36,21,-96,14,-151,19);
 beachShape.closePath();
+// Cut the sheltered lagoon and its inlet out of the land mesh so boats can enter it.
+const lagoonCut=new THREE.Path();
+lagoonCut.absellipse(58,-47,20.5,16,0,Math.PI*2,true,0);
+beachShape.holes.push(lagoonCut);
+const inletCut=new THREE.Path();
+inletCut.moveTo(75,-39);inletCut.lineTo(89,-39);inletCut.lineTo(89,24);inletCut.lineTo(75,24);inletCut.closePath();
+beachShape.holes.push(inletCut);
 const beachMesh=new THREE.Mesh(new THREE.ShapeGeometry(beachShape,72),sandMat);
 beachMesh.rotation.x=-Math.PI/2;beachMesh.position.y=.12;beachMesh.receiveShadow=true;beachGroup.add(beachMesh);
 const wetBandShape=new THREE.Shape();
@@ -105,7 +112,7 @@ mainDock.position.set(112,-.15,7);beachGroup.add(mainDock);
 // A sheltered lagoon and a navigable inlet connecting it to the open water.
 const lagoonWaterMat=new THREE.MeshStandardMaterial({color:0x285867,roughness:.2,metalness:.18,transparent:true,opacity:.96});
 const lagoon=new THREE.Mesh(new THREE.CircleGeometry(19,64),lagoonWaterMat);lagoon.rotation.x=-Math.PI/2;lagoon.scale.set(1.35,1,1);lagoon.position.set(58,-.67,-47);beachGroup.add(lagoon);
-const inlet=new THREE.Mesh(new THREE.PlaneGeometry(13,39),lagoonWaterMat);inlet.rotation.x=-Math.PI/2;inlet.position.set(82,-.665,-17);beachGroup.add(inlet);
+const inlet=new THREE.Mesh(new THREE.PlaneGeometry(13,62),lagoonWaterMat);inlet.rotation.x=-Math.PI/2;inlet.position.set(82,-.665,-7.5);beachGroup.add(inlet);
 const bankMat=new THREE.MeshStandardMaterial({color:0x55534a,roughness:1});
 for(let i=0;i<88;i++){
  const a=i/88*Math.PI*2,r=25+Math.random()*2;
