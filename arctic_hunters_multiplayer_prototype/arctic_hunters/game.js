@@ -390,18 +390,11 @@ function updateSealHealthBar(seal,headshot=false){
  panel.dataset.state=health===0?"down":"hit";
  clearTimeout(updateSealHealthBar.timer);updateSealHealthBar.timer=setTimeout(()=>panel.classList.add("hidden"),6500);
 }
-function shootSeal(){
- const now=performance.now();if(now-lastShotAt<260)return;lastShotAt=now;
- aimRay.setFromCamera(new THREE.Vector2(0,0),camera);
- soundShot();weapon.position.z=-.49;setTimeout(()=>weapon.position.z=-.58,75);muzzle.intensity=4;setTimeout(()=>muzzle.intensity=0,65);
- let chosen=null,chosenType="",bestAlong=Infinity;
- const consider=(obj,type,limit)=>{if(!obj.visible||obj.userData.state!=="swimming")return;const center=obj.getWorldPosition(new THREE.Vector3());const along=aimRay.ray.direction.dot(center.clone().sub(aimRay.ray.origin));if(along<0||along>220||along>=bestAlong)return;const miss=aimRay.ray.distanceToPoint(center);if(miss<limit){chosen=obj;chosenType=type;bestAlong=along;}};
- for(const seal of localSeals)consider(seal,"seal",1.45);
- for(const walrus of localWalruses)consider(walrus,"walrus",1.8);
- if(!chosen){bulletSplash(aimRay);toast("SHOT FIRED — ADJUST THE RETICLE ON AN ANIMAL");return;}
+const liveBullets=[];
+function applyBulletHit(chosen,chosenType,impactPoint){
  redHitSplat(chosen);
  if(chosenType==="seal"){
-  const seal=chosen,headCenter=seal.userData.head.getWorldPosition(new THREE.Vector3()),headAlong=aimRay.ray.direction.dot(headCenter.clone().sub(aimRay.ray.origin)),headMiss=aimRay.ray.distanceToPoint(headCenter),headshot=headAlong>0&&headMiss<.43&&Math.abs(headAlong-bestAlong)<1.4;
+  const seal=chosen,headCenter=seal.userData.head.getWorldPosition(new THREE.Vector3()),headshot=impactPoint.distanceTo(headCenter)<.43;
   seal.userData.health=headshot?0:Math.max(0,(seal.userData.health??2)-1);
   updateSealHealthBar(seal,headshot);
   if(headshot||seal.userData.health===0){
@@ -412,6 +405,37 @@ function shootSeal(){
    toast("BODY HIT — SEAL FLEEING — HARPOON IT BEFORE IT DIVES");
   }
  }else{setWalrusState(chosen.userData.id,"shot");net?.send({type:"action",action:"shootWalrus",target:chosen.userData.id});toast("WALRUS DOWN — HIT CONFIRMED");}
+}
+function updateBulletProjectiles(dt){
+ for(let i=liveBullets.length-1;i>=0;i--){
+  const b=liveBullets[i],previous=b.position.clone();
+  b.velocity.y-=9.81*dt;b.position.addScaledVector(b.velocity,dt);b.age+=dt;b.mesh.position.copy(b.position);
+  const segment=new THREE.Line3(previous,b.position),mid=previous.clone().add(b.position).multiplyScalar(.5);
+  let chosen=null,chosenType="",best=Infinity,impact=null;
+  const check=(obj,type,radius)=>{
+   if(!obj.visible||obj.userData.state!=="swimming")return;
+   const center=obj.getWorldPosition(new THREE.Vector3()),point=segment.closestPointToPoint(center,new THREE.Vector3()),d=point.distanceTo(center);
+   if(d<radius&&point.distanceTo(previous)<best){best=point.distanceTo(previous);chosen=obj;chosenType=type;impact=point.clone();}
+  };
+  for(const seal of localSeals)check(seal,"seal",.82);
+  for(const walrus of localWalruses)check(walrus,"walrus",1.05);
+  if(chosen){scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();liveBullets.splice(i,1);applyBulletHit(chosen,chosenType,impact);continue;}
+  if(b.position.y<-.8||b.age>3.2||b.position.distanceTo(b.origin)>250){
+   const splashPoint=b.position.clone();splashPoint.y=-.8;
+   const ray={ray:new THREE.Ray(new THREE.Vector3(b.origin.x,b.origin.y,b.origin.z),b.velocity.clone().normalize())};
+   bulletSplash(ray);scene.remove(b.mesh);b.mesh.geometry.dispose();b.mesh.material.dispose();liveBullets.splice(i,1);
+  }
+ }
+}
+function shootSeal(){
+ const now=performance.now();if(now-lastShotAt<260)return;lastShotAt=now;
+ aimRay.setFromCamera(new THREE.Vector2(0,0),camera);
+ soundShot();weapon.position.z=-.49;setTimeout(()=>weapon.position.z=-.58,75);muzzle.intensity=4;setTimeout(()=>muzzle.intensity=0,65);
+ const origin=aimRay.ray.origin.clone(),direction=aimRay.ray.direction.clone().normalize();
+ const mesh=new THREE.Mesh(new THREE.SphereGeometry(.035,6,5),new THREE.MeshBasicMaterial({color:0xffd28a}));
+ mesh.position.copy(origin);scene.add(mesh);
+ liveBullets.push({mesh,position:origin.clone(),origin,velocity:direction.multiplyScalar(115),age:0});
+ toast("SHOT FIRED — BULLET DROP ACTIVE");
 }
 function knifeHarvest(){harvestAtIce();}
 document.addEventListener("keydown",e=>{keys[e.code]=true;if(!started)return;if(e.code==="KeyF"){net?.send({type:"action",action:"flare"});toast("FLARE LAUNCHED");}if(e.code==="KeyE"){if(towRig?.floatOnly){const d=Math.hypot(boat.position.x-towRig.floatPosition.x,boat.position.z-towRig.floatPosition.z);if(d<5.5){scene.remove(towRig.mesh,towRig.buoy,towRig.rope);towRig=null;toast("HARPOON FLOAT RETRIEVED — HARPOON READY");document.querySelector("#objective").textContent="Harpoon recovered · ready to throw";}else toast("FLOAT IS TOO FAR — DRIVE CLOSER TO RETRIEVE IT");return;}let t=nearestSeal(22,"swimming");if(t){toast("WILDLIFE SCANNED");document.querySelector("#objective").textContent="Wildlife sighted";}else toast("NO WILDLIFE IN SCAN RANGE");}if(e.code==="Digit1")switchWeapon("rifle");if(e.code==="Digit2")switchWeapon("harpoon");if(e.code==="KeyG"&&selectedWeapon==="harpoon")fireHarpoon();if(e.code==="KeyR")beginTow();if(e.code==="KeyH")knifeHarvest();if(e.code==="KeyT")cycleWeather();if(e.code==="Escape"&&locked)document.exitPointerLock();});document.addEventListener("keyup",e=>keys[e.code]=false);
@@ -508,7 +532,7 @@ function animate(t){
   camera.rotation.order="YXZ";camera.rotation.set(pitch+boat.rotation.x*.18,yaw,boat.rotation.z*.65+Math.sin(t*.0013)*.002);
   camera.fov=aiming?24:68;camera.updateProjectionMatrix();weapon.visible=selectedWeapon==="rifle"&&!aiming;boat.visible=!aiming;
   for(let i=0;i<wp.count;i++){const x=waterBase[i][0],z=waterBase[i][1];wp.setZ(i,oceanWave(x,z,t));}
-  waterGeo.computeVertexNormals();updateEffects(dt,t);updateHarpoonFlight(dt,t);updateTowRig(t);if(throwAnim>0){throwAnim=Math.max(0,throwAnim-dt);const p=1-throwAnim/.28;heldHarpoon.position.set(.48+p*.32,-.36-p*.12,-.62-p*.48);heldHarpoon.rotation.x=-p*.45;heldHarpoon.visible=selectedWeapon==="harpoon";}else{heldHarpoon.position.set(.48,-.36,-.62);heldHarpoon.rotation.set(0,0,-.12);heldHarpoon.visible=selectedWeapon==="harpoon";}
+  waterGeo.computeVertexNormals();updateEffects(dt,t);updateBulletProjectiles(dt);updateHarpoonFlight(dt,t);updateTowRig(t);if(throwAnim>0){throwAnim=Math.max(0,throwAnim-dt);const p=1-throwAnim/.28;heldHarpoon.position.set(.48+p*.32,-.36-p*.12,-.62-p*.48);heldHarpoon.rotation.x=-p*.45;heldHarpoon.visible=selectedWeapon==="harpoon";}else{heldHarpoon.position.set(.48,-.36,-.62);heldHarpoon.rotation.set(0,0,-.12);heldHarpoon.visible=selectedWeapon==="harpoon";}
   if(towTarget&&towTarget.visible&&towTarget.userData.towEnd){const delta=towTarget.userData.towEnd.clone().sub(towTarget.position),distance=delta.length();if(distance>.18){const step=Math.min(distance,dt*2.6);towTarget.position.addScaledVector(delta.normalize(),step);towTarget.rotation.y=Math.atan2(delta.x,delta.z);towTarget.position.y=-.12+Math.sin(t*.003)*.035;}else{towTarget.position.copy(towTarget.userData.towEnd);towTarget.position.y=-.04;}}
   waterMat.color.setHSL(.53,.42,.205+Math.sin(t*.0004)*.012);
   for(const ice of iceFields){if(ice.group){ice.group.position.y=Math.sin(t*.00045+ice.phase)*.035;ice.group.rotation.z=Math.sin(t*.0003+ice.phase)*.003;ice.group.rotation.x=Math.cos(t*.00034+ice.phase)*.002;}}

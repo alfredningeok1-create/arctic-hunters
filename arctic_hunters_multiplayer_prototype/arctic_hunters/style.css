@@ -28,3 +28,22 @@ header{position:fixed;z-index:4;top:22px;left:28px;right:28px;display:flex;justi
 
 
 .single-vessel{display:flex;flex-direction:column;gap:5px;margin:18px 0 20px;padding:15px 17px;border:1px solid rgba(210,231,226,.22);background:rgba(10,27,34,.48);color:#e9f0e9}.single-vessel span{font-size:9px;letter-spacing:2px;color:#9fb9b7}.single-vessel strong{font-size:15px;letter-spacing:1.5px}.single-vessel small{font-size:11px;color:#a9bfbd}
+
+/* Graduated sniper reticle inspired by the supplied reference image. */
+#scopeOverlay{background:radial-gradient(circle at center,transparent 0 34%,rgba(0,0,0,.96) 34.5% 100%)}
+#scopeOverlay .scope-ring{width:min(72vw,72vh);height:min(72vw,72vh);border:3px solid rgba(15,18,19,.95);box-shadow:0 0 0 200vmax rgba(0,0,0,.86),inset 0 0 0 3px rgba(240,244,241,.8);background:rgba(255,255,255,.98);overflow:hidden}
+#scopeOverlay .scope-ring:before,#scopeOverlay .scope-ring:after{display:none}
+.scope-reticle{position:absolute;inset:0;color:#080b0c}
+.scope-reticle .scope-v,.scope-reticle .scope-h{position:absolute;background:#090c0d;display:block}
+.scope-reticle .scope-v{width:2px;height:100%;left:50%;top:0;transform:translateX(-50%)}
+.scope-reticle .scope-h{height:2px;width:100%;left:0;top:50%;transform:translateY(-50%)}
+.scope-reticle .scope-center{position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid #090c0d;border-radius:50%;transform:translate(-50%,-50%);background:transparent}
+.scope-reticle .tick{position:absolute;display:block;background:#090c0d}
+.scope-reticle .tick-v{width:2px;height:12%;left:50%;transform:translateX(-50%)}
+.scope-reticle .tick-v.top{top:0}.scope-reticle .tick-v.bottom{bottom:0}
+.scope-reticle .tick-h{height:2px;width:12%;top:50%;transform:translateY(-50%)}
+.scope-reticle .tick-h.left{left:0}.scope-reticle .tick-h.right{right:0}
+.scope-reticle .small-v{width:1px;height:5%;top:50%;transform:translateY(-50%)}
+.scope-reticle .v1{left:32%}.scope-reticle .v2{left:41%}.scope-reticle .v3{left:59%}.scope-reticle .v4{left:68%}
+.scope-reticle .small-h{height:1px;width:5%;left:50%;transform:translateX(-50%)}
+.scope-reticle .h1{top:32%}.scope-reticle .h2{top:41%}.scope-reticle .h3{top:59%}.scope-reticle .h4{top:68%}
