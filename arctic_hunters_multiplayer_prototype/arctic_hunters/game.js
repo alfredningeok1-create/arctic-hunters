@@ -82,7 +82,29 @@ for(let i=0;i<3;i++){const foam=new THREE.Mesh(new THREE.CircleGeometry(1,28),ne
 
 document.querySelectorAll(".boat-option").forEach(el=>el.addEventListener("click",()=>{selectedBoat=el.dataset.boat;document.querySelectorAll(".boat-option").forEach(x=>x.classList.toggle("selected",x===el));document.querySelector("#vesselName").textContent=el.dataset.label||selectedBoat.toUpperCase().replaceAll("-"," ");if(!started){scene.remove(boat);boat=makeBoat(selectedBoat);scene.add(boat);boat.position.set(0,-.3,0);}}));
 const otherBoats=new Map(),sealMeshes=new Map(),localSeals=[];
-function makeSeal(x,z,id){const g=new THREE.Group(),skin=new THREE.MeshStandardMaterial({color:0x596b70,roughness:.9}),pale=new THREE.MeshStandardMaterial({color:0x78898a,roughness:.94}),black=new THREE.MeshStandardMaterial({color:0x101719});const body=new THREE.Mesh(new THREE.SphereGeometry(.72,24,16),skin);body.scale.set(.72,.48,1.3);g.add(body);const chest=new THREE.Mesh(new THREE.SphereGeometry(.48,16,12),pale);chest.scale.set(.8,.5,.72);chest.position.set(0,-.12,-.48);g.add(chest);const head=new THREE.Mesh(new THREE.SphereGeometry(.37,20,14),pale);head.position.set(0,.12,-.92);g.add(head);const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),skin);muzzle.scale.set(1,.7,.8);muzzle.position.set(0,.02,-1.2);g.add(muzzle);for(let side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),black);eye.position.set(side*.25,.23,-1.08);g.add(eye);const flipper=new THREE.Mesh(new THREE.SphereGeometry(.24,12,8),skin);flipper.scale.set(.5,.14,1.3);flipper.position.set(side*.46,-.19,.15);flipper.rotation.y=side*.2;g.add(flipper);}g.position.set(x,-.1,z);g.userData={id,state:"swimming",homeX:x,homeZ:z,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55,fleeBlend:0};scene.add(g);sealMeshes.set(id,g);localSeals.push(g);return g;}
+function makeSeal(x,z,id){
+ const g=new THREE.Group(),skin=new THREE.MeshStandardMaterial({color:0x56666a,roughness:.94}),pale=new THREE.MeshStandardMaterial({color:0x879391,roughness:.98}),dark=new THREE.MeshStandardMaterial({color:0x172023,roughness:.72}),whiskerMat=new THREE.MeshStandardMaterial({color:0xc4c9bd,roughness:.88});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(.78,32,22),skin);body.scale.set(.7,.48,1.42);body.castShadow=true;g.add(body);
+ const belly=new THREE.Mesh(new THREE.SphereGeometry(.58,24,16),pale);belly.scale.set(.78,.43,1.05);belly.position.set(0,-.19,-.05);g.add(belly);
+ const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.48,20,14),skin);shoulder.scale.set(1,.8,.95);shoulder.position.set(0,.02,-.7);g.add(shoulder);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.39,28,20),skin);head.scale.set(.94,.88,1.08);head.position.set(0,.15,-1.02);head.castShadow=true;g.add(head);
+ const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.24,20,14),pale);muzzle.scale.set(1,.72,.82);muzzle.position.set(0,.015,-1.32);g.add(muzzle);
+ const nose=new THREE.Mesh(new THREE.SphereGeometry(.085,12,8),dark);nose.scale.set(1,.7,.8);nose.position.set(0,.055,-1.51);g.add(nose);
+ const mouth=new THREE.Mesh(new THREE.TorusGeometry(.09,.012,6,16,Math.PI),dark);mouth.position.set(0,-.09,-1.48);mouth.rotation.z=Math.PI;g.add(mouth);
+ const eyes=[];
+ for(const side of [-1,1]){
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.052,12,10),dark);eye.position.set(side*.285,.245,-1.27);g.add(eye);eyes.push(eye);
+  const glint=new THREE.Mesh(new THREE.SphereGeometry(.014,8,6),new THREE.MeshBasicMaterial({color:0xe8eee6}));glint.position.set(side*.3,.265,-1.305);g.add(glint);
+  const nostril=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),dark);nostril.position.set(side*.075,.095,-1.49);g.add(nostril);
+  const flipper=new THREE.Mesh(new THREE.SphereGeometry(.27,18,12),skin);flipper.scale.set(.48,.16,1.45);flipper.position.set(side*.48,-.2,.08);flipper.rotation.y=side*.23;flipper.rotation.z=side*.08;g.add(flipper);
+  for(let j=0;j<5;j++){const whisker=new THREE.Mesh(new THREE.CylinderGeometry(.006,.003,.34,5),whiskerMat);whisker.position.set(side*(.13+j*.035),.015,-1.47);whisker.rotation.z=side*(.42+j*.14);whisker.rotation.x=Math.PI/2;g.add(whisker);}
+ }
+ // Subtle mottled coat spots give the seal a less toy-like, natural surface.
+ const spotMat=new THREE.MeshStandardMaterial({color:0x899393,roughness:1});
+ for(let i=0;i<22;i++){const a=i*2.399,spot=new THREE.Mesh(new THREE.SphereGeometry(.035+(i%3)*.012,7,5),spotMat);spot.scale.set(1,.45,1);spot.position.set(Math.sin(a)*.48,.22+Math.cos(a*1.7)*.16,Math.cos(a)*.78);g.add(spot);}
+ const tail=new THREE.Mesh(new THREE.ConeGeometry(.18,.52,10),skin);tail.rotation.x=Math.PI/2;tail.position.set(0,-.02,1.27);g.add(tail);
+ g.position.set(x,-.1,z);g.userData={id,state:"swimming",head,eyes,health:2,maxHealth:2,homeX:x,homeZ:z,phase:Math.random()*Math.PI*2,speed:.7+Math.random()*.55,fleeBlend:0};scene.add(g);sealMeshes.set(id,g);localSeals.push(g);return g;
+}
 for(let i=0;i<6;i++){let a=i*2.4+.7,r=82+(i%3)*24;makeSeal(Math.cos(a)*r,Math.sin(a)*r,"seal-"+i);}
 const localWalruses=[],walrusMeshes=new Map();
 function makeWalrus(x,z,id){
@@ -153,7 +175,7 @@ function bulletSplash(ray){const plane=new THREE.Plane(new THREE.Vector3(0,1,0),
 function updateEffects(dt,t){const p=weatherGeo.attributes.position;for(let i=0;i<weatherCount;i++){let j=i*3;p.array[j]+=Math.sin(t*.0002+i)*.006;p.array[j+1]-=(weatherTypes[weatherIndex]==="RAIN"||weatherTypes[weatherIndex]==="STORM"?18:weatherTypes[weatherIndex]==="SNOW"?2.2:0)*dt;if(p.array[j+1]<0){p.array[j+1]=35+Math.random()*10;p.array[j]=(Math.random()-.5)*150;p.array[j+2]=(Math.random()-.5)*150;}}weatherPoints.position.set(camera.position.x,0,camera.position.z);p.needsUpdate=true;for(let i=splashEffects.length-1;i>=0;i--){const e=splashEffects[i];e.age+=dt;e.ring.scale.setScalar(1+e.age*5);e.ring.material.opacity=Math.max(0,1-e.age);for(const d of e.drops){d.v.y-=4*dt;d.mesh.position.addScaledVector(d.v,dt);d.mesh.material.opacity=Math.max(0,1-e.age*1.7);}if(e.age>.85){scene.remove(e.ring);e.ring.geometry.dispose();e.ring.material.dispose();for(const d of e.drops){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose();}splashEffects.splice(i,1);}}}
 
 function toast(s){toastEl.textContent=s;toastEl.classList.add("show");setTimeout(()=>toastEl.classList.remove("show"),1900);}
-function setSealState(id,state){let s=sealMeshes.get(id);if(!s)return;const u=s.userData,previous=u.state;u.state=state;if(state==="harvested"){s.visible=false;}else{s.visible=true;if(state==="shot"&&previous!=="shot"){u.shotAt=performance.now();u.shotStartY=s.position.y;u.shotStartZ=s.rotation.z;u.shotStartX=s.rotation.x;}else if(state!=="shot"){u.shotAt=0;s.rotation.z=state==="harpooned"?Math.PI*.18:0;s.rotation.x=0;if(state==="swimming")s.position.y=-.1;}}}
+function setSealState(id,state){let s=sealMeshes.get(id);if(!s)return;const u=s.userData,previous=u.state;u.state=state;if(state==="harvested"){s.visible=false;}else{s.visible=true;if(state==="shot"&&previous!=="shot"){u.shotAt=performance.now();u.shotStartY=s.position.y;u.shotStartZ=s.rotation.z;u.shotStartX=s.rotation.x;u.health=0;updateSealHealthBar(s);}else if(state!=="shot"){u.shotAt=0;s.rotation.z=state==="harpooned"?Math.PI*.18:0;s.rotation.x=0;if(state==="swimming")s.position.y=-.1;}}}
 function setWalrusState(id,state){const w=walrusMeshes.get(id);if(!w)return;w.userData.state=state;if(state==="harvested"){w.visible=false;return;}w.visible=true;if(state==="shot"||state==="dead"){w.rotation.z=Math.PI*.48;w.rotation.x=.12;w.position.y=.08;w.userData.head.rotation.x=-.18;}else{w.rotation.z=0;w.rotation.x=0;w.position.y=w.userData.baseY;w.userData.head.rotation.x=0;}}
 function connect(){let proto=location.protocol==="https:"?"wss":"ws",ws=new WebSocket(`${proto}://${location.host}`),myId=null;ws.addEventListener("open",()=>document.querySelector("#connection").textContent="ONLINE");ws.addEventListener("close",()=>document.querySelector("#connection").textContent="OFFLINE");ws.addEventListener("message",e=>{let m=JSON.parse(e.data);if(m.type==="welcome"){myId=m.id;applySnapshot(m.snapshot);}if(m.type==="snapshot")applySnapshot(m);if(m.type==="playerState"||m.type==="join"){if(m.player.id!==myId)updateOther(m.player);}if(m.type==="leave"){let b=otherBoats.get(m.id);if(b){scene.remove(b.group);otherBoats.delete(m.id);}}if(m.type==="sealUpdate")setSealState(m.seal.id,m.seal.state);if(m.type==="walrusUpdate")setWalrusState(m.walrus.id,m.walrus.state);if(m.type==="event"&&m.playerId!==myId)toast("CREW ACTION: "+m.action.toUpperCase());if(m.type==="full")toast("EXPEDITION FULL — 16 PLAYERS");});function applySnapshot(s){(s.players||[]).forEach(p=>{if(p.id!==myId)updateOther(p);});(s.seals||[]).forEach(s=>setSealState(s.id,s.state));(s.walruses||[]).forEach(w=>setWalrusState(w.id,w.state));document.querySelector("#crew").textContent=(s.players||[]).length+" / 16";}function updateOther(p){let item=otherBoats.get(p.id);if(!item){let group=makeBoat(p.boatType||"lund",0x8bb9b4);scene.add(group);item={group};otherBoats.set(p.id,item);}item.group.position.set(p.x,-.3,p.z);item.group.rotation.y=p.rot||0;}return {send:m=>{if(ws.readyState===1)ws.send(JSON.stringify(m));}};}
 let net=null;document.querySelector("#launch").addEventListener("click",()=>{if(started)return;started=true;document.querySelector("#intro").classList.add("hidden");document.querySelector("#hud").classList.remove("hidden");net=connect();initAudio();renderer.domElement.requestPointerLock?.();toast("EXPEDITION STARTED");});
@@ -223,19 +245,36 @@ function beginTow(){if(!towTarget||!towTarget.visible||towTarget.userData.state!
 function harvestAtIce(){if(!towTarget||!towTarget.visible||!towTarget.userData.towEnd||towTarget.position.distanceTo(towTarget.userData.towEnd)>.8){toast("TOW THE SEAL UP TO THE ICE FIRST — PRESS R");return;}if(towTarget.position.distanceTo(boat.position)>18){toast("MOVE BOAT CLOSER TO THE ICE");return;}net?.send({type:"action",action:"butcher",target:towTarget.userData.id});toast("SEAL PULLED ONTO ICE — HARVEST COMPLETE");document.querySelector("#objective").textContent="Seal brought onto ice · harvest logged";if(towRig){scene.remove(towRig.mesh,towRig.buoy,towRig.rope);towRig=null;}towTarget=null;towProgress=0;}
 const aimRay=new THREE.Raycaster();
 let lastShotAt=0;
+function updateSealHealthBar(seal,headshot=false){
+ const panel=document.querySelector("#sealHealth");if(!panel)return;
+ panel.classList.remove("hidden");panel.querySelector("#sealHealthName").textContent="BEARDED SEAL";
+ const health=seal.userData.health??2,max=seal.userData.maxHealth??2,pct=Math.max(0,health/max*100);
+ panel.querySelector("#sealHealthFill").style.width=pct+"%";
+ panel.querySelector("#sealHealthText").textContent=health>0?health+" / "+max+" HITS REMAINING":(headshot?"HEADSHOT":"DOWN");
+ panel.dataset.state=health===0?"down":"hit";
+ clearTimeout(updateSealHealthBar.timer);updateSealHealthBar.timer=setTimeout(()=>panel.classList.add("hidden"),6500);
+}
 function shootSeal(){
  const now=performance.now();if(now-lastShotAt<260)return;lastShotAt=now;
  aimRay.setFromCamera(new THREE.Vector2(0,0),camera);
  soundShot();weapon.position.z=-.49;setTimeout(()=>weapon.position.z=-.58,75);muzzle.intensity=4;setTimeout(()=>muzzle.intensity=0,65);
- // Generous center-reticle hit volumes make distant swimming wildlife hittable without pixel-perfect clicks.
  let chosen=null,chosenType="",bestAlong=Infinity;
  const consider=(obj,type,limit)=>{if(!obj.visible||obj.userData.state!=="swimming")return;const center=obj.getWorldPosition(new THREE.Vector3());const along=aimRay.ray.direction.dot(center.clone().sub(aimRay.ray.origin));if(along<0||along>220||along>=bestAlong)return;const miss=aimRay.ray.distanceToPoint(center);if(miss<limit){chosen=obj;chosenType=type;bestAlong=along;}};
  for(const seal of localSeals)consider(seal,"seal",1.45);
  for(const walrus of localWalruses)consider(walrus,"walrus",1.8);
  if(!chosen){bulletSplash(aimRay);toast("SHOT FIRED — ADJUST THE RETICLE ON AN ANIMAL");return;}
  redHitSplat(chosen);
- if(chosenType==="seal"){setSealState(chosen.userData.id,"shot");net?.send({type:"action",action:"shoot",target:chosen.userData.id});toast("BEARDED SEAL HIT — HARPOON READY");}
- else{setWalrusState(chosen.userData.id,"shot");net?.send({type:"action",action:"shootWalrus",target:chosen.userData.id});toast("WALRUS DOWN — HIT CONFIRMED");}
+ if(chosenType==="seal"){
+  const seal=chosen,headCenter=seal.userData.head.getWorldPosition(new THREE.Vector3()),headAlong=aimRay.ray.direction.dot(headCenter.clone().sub(aimRay.ray.origin)),headMiss=aimRay.ray.distanceToPoint(headCenter),headshot=headAlong>0&&headMiss<.43&&Math.abs(headAlong-bestAlong)<1.4;
+  seal.userData.health=headshot?0:Math.max(0,(seal.userData.health??2)-1);
+  updateSealHealthBar(seal,headshot);
+  if(headshot||seal.userData.health===0){
+   setSealState(seal.userData.id,"shot");net?.send({type:"action",action:"shoot",target:seal.userData.id});
+   toast(headshot?"HEADSHOT — ONE HIT — HARPOON READY":"SECOND BODY HIT — SEAL DOWN — HARPOON READY");
+  }else{
+   toast("BODY HIT — ONE MORE HIT — HEALTH 1 / 2");
+  }
+ }else{setWalrusState(chosen.userData.id,"shot");net?.send({type:"action",action:"shootWalrus",target:chosen.userData.id});toast("WALRUS DOWN — HIT CONFIRMED");}
 }
 function knifeHarvest(){harvestAtIce();}
 document.addEventListener("keydown",e=>{keys[e.code]=true;if(!started)return;if(e.code==="KeyF"){net?.send({type:"action",action:"flare"});toast("FLARE LAUNCHED");}if(e.code==="KeyE"){if(towRig?.floatOnly){const d=Math.hypot(boat.position.x-towRig.floatPosition.x,boat.position.z-towRig.floatPosition.z);if(d<5.5){scene.remove(towRig.mesh,towRig.buoy,towRig.rope);towRig=null;toast("HARPOON FLOAT RETRIEVED — HARPOON READY");document.querySelector("#objective").textContent="Harpoon recovered · ready to throw";}else toast("FLOAT IS TOO FAR — DRIVE CLOSER TO RETRIEVE IT");return;}let t=nearestSeal(22,"swimming");if(t){toast("WILDLIFE SCANNED");document.querySelector("#objective").textContent="Wildlife sighted";}else toast("NO WILDLIFE IN SCAN RANGE");}if(e.code==="Digit1")switchWeapon("rifle");if(e.code==="Digit2")switchWeapon("harpoon");if(e.code==="KeyG"&&selectedWeapon==="harpoon")fireHarpoon();if(e.code==="KeyR")beginTow();if(e.code==="KeyH")knifeHarvest();if(e.code==="KeyT")cycleWeather();if(e.code==="Escape"&&locked)document.exitPointerLock();});document.addEventListener("keyup",e=>keys[e.code]=false);
