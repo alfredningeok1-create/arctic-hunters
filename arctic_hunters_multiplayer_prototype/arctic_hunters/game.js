@@ -279,7 +279,7 @@ function shootSeal(){
    setSealState(seal.userData.id,"shot");net?.send({type:"action",action:"shoot",target:seal.userData.id});
    toast(headshot?"HEADSHOT — ONE HIT — HARPOON READY":"SECOND BODY HIT — SEAL DOWN — HARPOON READY");
   }else{
-   const u=seal.userData;u.hitFleeUntil=performance.now()+5200;u.diveMode="submerge";u.diveStart=performance.now();u.diveDuration=4300+Math.random()*1200;u.diveFromY=seal.position.y;u.nextDiveAt=u.diveStart+u.diveDuration+6500;u.woundedDive=true;sealDiveSplash(seal.position.x,seal.position.z,1.15);
+   const u=seal.userData;u.hitFleeUntil=performance.now()+5200;u.diveMode="submerge";u.diveStart=performance.now();u.diveDuration=4300+Math.random()*1200;u.diveFromY=seal.position.y;u.nextDiveAt=u.diveStart+u.diveDuration+6500;u.woundedDive=true;seal.visible=false;sealDiveSplash(seal.position.x,seal.position.z,1.15);
    toast("BODY HIT — SEAL FLEEING — HARPOON IT BEFORE IT DIVES");
   }
  }else{setWalrusState(chosen.userData.id,"shot");net?.send({type:"action",action:"shootWalrus",target:chosen.userData.id});toast("WALRUS DOWN — HIT CONFIRMED");}
