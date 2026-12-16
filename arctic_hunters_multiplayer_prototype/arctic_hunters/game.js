@@ -621,9 +621,14 @@ function animate(t){
   for(const s of localSeals){
    const u=s.userData;
    if(u.state==="shot"){
-    const elapsed=(performance.now()-(u.shotAt||performance.now()))/1000,p=Math.min(1,elapsed/3.2),ease=p*p*(3-2*p);
-    s.position.y=THREE.MathUtils.lerp(u.shotStartY??-.1,-1.75,ease)+oceanWave(s.position.x,s.position.z,t)*.035;
-    s.rotation.z=THREE.MathUtils.lerp(u.shotStartZ??0,Math.PI*.3,ease);s.rotation.x=Math.sin(t*.001+u.phase)*.025;
+    const elapsed=(performance.now()-(u.shotAt||performance.now()))/1000;
+    const floatDuration=3,sinkDuration=5;
+    const sinkProgress=THREE.MathUtils.clamp((elapsed-floatDuration)/sinkDuration,0,1);
+    const sinkEase=sinkProgress*sinkProgress*(3-2*sinkProgress);
+    const surfaceY=u.shotStartY??-.1;
+    s.position.y=THREE.MathUtils.lerp(surfaceY,-1.75,sinkEase)+oceanWave(s.position.x,s.position.z,t)*.035;
+    s.rotation.z=THREE.MathUtils.lerp(u.shotStartZ??0,Math.PI*.3,sinkEase);
+    s.rotation.x=Math.sin(t*.001+u.phase)*.025;
     s.position.x+=Math.sin(s.rotation.y)*.12*dt;s.position.z+=Math.cos(s.rotation.y)*.12*dt;
     continue;
    }
