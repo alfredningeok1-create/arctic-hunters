@@ -229,7 +229,7 @@ function soundShot(){
 }
 function updateEngineSound(){if(!audioCtx)return;const power=Math.min(1,Math.abs(velocity)/8);engineOsc.frequency.setTargetAtTime(38+power*92,audioCtx.currentTime,.12);engineGain.gain.setTargetAtTime(.009+power*.028,audioCtx.currentTime,.18);engineRumble.frequency.setTargetAtTime(24+power*18,audioCtx.currentTime,.2);engineRumbleGain.gain.setTargetAtTime(.006+power*.022,audioCtx.currentTime,.22);let nearest=1e6;for(const ice of iceFields){const d=Math.hypot(boat.position.x-ice.x,boat.position.z-ice.z)-ice.radius;if(d<nearest)nearest=d;}const scrape=power>0.04&&nearest<3.8?Math.max(0,1-nearest/3.8)*Math.min(1,power*2):0;iceGain.gain.setTargetAtTime(scrape*.075,audioCtx.currentTime,.08);iceFilter.frequency.setTargetAtTime(500+scrape*1250+power*180,audioCtx.currentTime,.09);iceLfo.frequency.setTargetAtTime(2.5+scrape*9,audioCtx.currentTime,.12);}
 
-const weatherTypes=["CLEAR","PARTLY CLOUDY","SNOW","RAIN","ARCTIC FOG","STORM"];let weatherIndex=0,weatherClock=0,nextWeatherChange=95+Math.random()*55;
+const weatherTypes=["CLEAR","PARTLY CLOUDY","SNOW","RAIN","ARCTIC FOG","STORM"];let weatherIndex=0,weatherClock=0,nextWeatherChange=300+Math.random()*180;
 const weatherGeo=new THREE.BufferGeometry(),weatherCount=850,weatherPositions=new Float32Array(weatherCount*3);
 for(let i=0;i<weatherCount;i++){weatherPositions[i*3]=(Math.random()-.5)*150;weatherPositions[i*3+1]=Math.random()*42;weatherPositions[i*3+2]=(Math.random()-.5)*150;}
 weatherGeo.setAttribute("position",new THREE.BufferAttribute(weatherPositions,3));
@@ -240,6 +240,17 @@ const sunVisual=new THREE.Group();
 const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(5.2,24,16),new THREE.MeshBasicMaterial({color:0xfff0c2}));
 const sunHalo=new THREE.Mesh(new THREE.SphereGeometry(8.2,24,16),new THREE.MeshBasicMaterial({color:0xffe6a8,transparent:true,opacity:.13,depthWrite:false}));
 sunVisual.add(sunHalo,sunDisc);scene.add(sunVisual);
+// Soft golden sunlight glints across the water in the direction of the sun.
+const sunGlare=new THREE.Group();
+const glareMaterial=new THREE.MeshBasicMaterial({color:0xffedbd,transparent:true,opacity:.12,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+for(let i=0;i<7;i++){
+ const glint=new THREE.Mesh(new THREE.CircleGeometry(1,32),glareMaterial);
+ glint.rotation.x=-Math.PI/2;
+ glint.scale.set(1.8+i*.72,1,5.5+i*4.2);
+ glint.position.y=-.755+i*.001;
+ sunGlare.add(glint);
+}
+scene.add(sunGlare);
 // Low-poly soft cloud banks made from overlapping puffs. They drift past overhead.
 const cloudGroups=[];
 const cloudMat=new THREE.MeshStandardMaterial({color:0xe4edf0,roughness:1,transparent:true,opacity:.88});
@@ -276,16 +287,23 @@ function setWeather(showToast=true){
  waterMat.color.set(w==="STORM"?0x172f3b:w==="RAIN"?0x244958:0x285867);
  if(showToast)toast("WEATHER: "+w);
 }
-function cycleWeather(){weatherIndex=(weatherIndex+1)%weatherTypes.length;weatherClock=0;nextWeatherChange=95+Math.random()*55;setWeather();}
+function cycleWeather(){weatherIndex=(weatherIndex+1)%weatherTypes.length;weatherClock=0;nextWeatherChange=300+Math.random()*180;setWeather();}
 function updateSky(dt,t){
  weatherClock+=dt;
  if(weatherClock>=nextWeatherChange){
   let next=Math.floor(Math.random()*weatherTypes.length);
   if(next===weatherIndex)next=(next+1)%weatherTypes.length;
-  weatherIndex=next;weatherClock=0;nextWeatherChange=95+Math.random()*85;setWeather();
+  weatherIndex=next;weatherClock=0;nextWeatherChange=300+Math.random()*180;setWeather();
  }
  const cx=camera.position.x,cz=camera.position.z;
- sunVisual.position.set(cx-105, camera.position.y+62, cz-145);
+ const sunX=cx-105,sunZ=cz-145;
+  sunVisual.position.set(sunX,camera.position.y+62,sunZ);
+  sunGlare.visible=sunVisual.visible&&weatherIndex!==5;
+  const glareStrength=weatherIndex===0?1:weatherIndex===1?.78:weatherIndex===2?.48:weatherIndex===3?.32:weatherIndex===4?.12:0;
+  sunGlare.position.set(cx+(sunX-cx)*.34,-.75,cz+(sunZ-cz)*.34);
+  sunGlare.rotation.y=Math.atan2(sunX-cx,sunZ-cz);
+  glareMaterial.opacity=glareStrength*.105;
+  sunGlare.scale.setScalar(1+Math.sin(t*.0007)*.045);
  sunVisual.rotation.set(0,0,0);
  cloudGroups.forEach(c=>{
   c.position.x+=c.userData.speed*dt;
