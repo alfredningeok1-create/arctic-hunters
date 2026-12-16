@@ -29,3 +29,5 @@ header{position:fixed;z-index:4;top:22px;left:28px;right:28px;display:flex;justi
 
 .single-vessel{display:flex;flex-direction:column;gap:5px;margin:18px 0 20px;padding:15px 17px;border:1px solid rgba(210,231,226,.22);background:rgba(10,27,34,.48);color:#e9f0e9}.single-vessel span{font-size:9px;letter-spacing:2px;color:#9fb9b7}.single-vessel strong{font-size:15px;letter-spacing:1.5px}.single-vessel small{font-size:11px;color:#a9bfbd}
 
+
+.lobby-boats{display:grid;gap:7px;max-height:190px;overflow:auto}.lobby-boat{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;background:#0a2934;border:1px solid #71909666;color:#e6f2ee;text-align:left;cursor:pointer}.lobby-boat.selected{border-color:#a6e2d8;background:#1c5660}.lobby-boat strong{font:700 13px 'Barlow Condensed';letter-spacing:.5px}.lobby-boat small{font:9px 'DM Mono';color:#a8c0c1}.lobby-boat:disabled{opacity:.45;cursor:not-allowed}.lobby-empty{font:10px 'DM Mono';color:#a8c0c1;margin:4px 0}

@@ -316,9 +316,52 @@ function updateEffects(dt,t){const p=weatherGeo.attributes.position;for(let i=0;
 function toast(s){toastEl.textContent=s;toastEl.classList.add("show");setTimeout(()=>toastEl.classList.remove("show"),1900);}
 function setSealState(id,state){let s=sealMeshes.get(id);if(!s)return;const u=s.userData,previous=u.state;u.state=state;if(state==="harvested"){s.visible=false;}else{s.visible=true;if(state==="shot"&&previous!=="shot"){u.shotAt=performance.now();u.shotStartY=s.position.y;u.shotStartZ=s.rotation.z;u.shotStartX=s.rotation.x;u.health=0;updateSealHealthBar(s);}else if(state!=="shot"){u.shotAt=0;s.rotation.z=state==="harpooned"?Math.PI*.18:0;s.rotation.x=0;if(state==="swimming")s.position.y=-.1;}}}
 function setWalrusState(id,state){const w=walrusMeshes.get(id);if(!w)return;w.userData.state=state;if(state==="harvested"){w.visible=false;return;}w.visible=true;if(state==="shot"||state==="dead"){w.rotation.z=Math.PI*.48;w.rotation.x=.12;w.position.y=.08;w.userData.head.rotation.x=-.18;}else{w.rotation.z=0;w.rotation.x=0;w.position.y=w.userData.baseY;w.userData.head.rotation.x=0;}}
-function connect(){let proto=location.protocol==="https:"?"wss":"ws",ws=new WebSocket(`${proto}://${location.host}`),myId=null;ws.addEventListener("open",()=>document.querySelector("#connection").textContent="ONLINE");ws.addEventListener("close",()=>document.querySelector("#connection").textContent="OFFLINE");ws.addEventListener("message",e=>{let m=JSON.parse(e.data);if(m.type==="welcome"){myId=m.id;applySnapshot(m.snapshot);}if(m.type==="snapshot")applySnapshot(m);if(m.type==="playerState"||m.type==="join"){if(m.player.id!==myId)updateOther(m.player);}if(m.type==="leave"){let b=otherBoats.get(m.id);if(b){scene.remove(b.group);otherBoats.delete(m.id);}}if(m.type==="sealUpdate")setSealState(m.seal.id,m.seal.state);if(m.type==="walrusUpdate")setWalrusState(m.walrus.id,m.walrus.state);if(m.type==="event"&&m.playerId!==myId)toast("CREW ACTION: "+m.action.toUpperCase());if(m.type==="full")toast("EXPEDITION FULL — 16 PLAYERS");});function applySnapshot(s){(s.players||[]).forEach(p=>{if(p.id!==myId)updateOther(p);});(s.seals||[]).forEach(s=>setSealState(s.id,s.state));(s.walruses||[]).forEach(w=>setWalrusState(w.id,w.state));document.querySelector("#crew").textContent=(s.players||[]).length+" / 16";}function updateOther(p){let item=otherBoats.get(p.id);if(!item){let group=makeBoat(p.boatType||"lund",0x8bb9b4);scene.add(group);item={group};otherBoats.set(p.id,item);}item.group.position.set(p.x,-.3,p.z);item.group.rotation.y=p.rot||0;}return {send:m=>{if(ws.readyState===1)ws.send(JSON.stringify(m));}};}
-let net=null;document.querySelector("#launch").addEventListener("click",()=>{if(started)return;started=true;document.querySelector("#intro").classList.add("hidden");document.querySelector("#hud").classList.remove("hidden");net=connect();initAudio();renderer.domElement.requestPointerLock?.();toast("EXPEDITION STARTED");});
-document.addEventListener("pointerlockchange",()=>locked=document.pointerLockElement===renderer.domElement);document.addEventListener("contextmenu",e=>e.preventDefault());document.addEventListener("mousedown",e=>{if(started&&e.button===2){aiming=true;document.querySelector("#scopeOverlay").classList.add("active");}});document.addEventListener("mouseup",e=>{if(e.button===2){aiming=false;document.querySelector("#scopeOverlay").classList.remove("active");}});document.addEventListener("mousemove",e=>{if(!locked)return;yaw-=e.movementX*.0022;pitch=Math.max(-.55,Math.min(.55,pitch-e.movementY*.0018));});
+let myId=null,lobbyPlayers=[],boatRole="driver",joinedBoatId=null,desiredBoatId="own",passengerViewYaw=0;
+function renderLobby(){
+ const list=document.querySelector("#lobbyBoats");if(!list)return;
+ const boats=lobbyPlayers.filter(p=>p.role!=="passenger"&&p.id!==myId);
+ let html='<button class="lobby-boat '+(desiredBoatId==="own"?"selected":"")+'" data-boat="own"><span><strong>START YOUR OWN LUND</strong><br><small>Be the driver · 1 passenger seat</small></span><small>NEW BOAT</small></button>';
+ if(!boats.length)html+='<p class="lobby-empty">No other boats are available yet. Start your own boat or wait for another player.</p>';
+ for(const p of boats){const full=!!p.passengerId;html+='<button class="lobby-boat '+(desiredBoatId===p.id?"selected":"")+'" data-boat="'+p.id+'" '+(full?"disabled":"")+'><span><strong>'+String(p.name||"Explorer").replace(/[&<>"]/g,"")+' · '+String(p.boatType||"lund").toUpperCase()+'</strong><br><small>'+ (full?"Passenger seat full":"Join as passenger")+'</small></span><small>'+(full?"FULL":"OPEN SEAT")+'</small></button>';}
+ list.innerHTML=html;
+ list.querySelectorAll("[data-boat]").forEach(el=>el.addEventListener("click",()=>{desiredBoatId=el.dataset.boat;renderLobby();}));
+}
+function connect(){
+ let proto=location.protocol==="https:"?"wss":"ws",ws=new WebSocket(`${proto}://${location.host}`);
+ ws.addEventListener("open",()=>document.querySelector("#connection").textContent="ONLINE");
+ ws.addEventListener("close",()=>document.querySelector("#connection").textContent="OFFLINE");
+ ws.addEventListener("message",e=>{let m=JSON.parse(e.data);
+  if(m.type==="welcome"){myId=m.id;applySnapshot(m.snapshot);}
+  if(m.type==="snapshot")applySnapshot(m);
+  if(m.type==="playerState"||m.type==="join"){const p=m.player;if(p.id!==myId){const ix=lobbyPlayers.findIndex(x=>x.id===p.id);if(ix<0)lobbyPlayers.push(p);else lobbyPlayers[ix]=p;updateOther(p);renderLobby();}}
+  if(m.type==="boardResult"){if(m.ok){boatRole=m.role;joinedBoatId=m.boatId;passengerViewYaw=0;toast(boatRole==="passenger"?"PASSENGER SEAT RESERVED":"YOUR BOAT IS READY");}else{toast(m.reason||"Could not join that boat");started=false;document.querySelector("#intro").classList.remove("hidden");document.querySelector("#hud").classList.add("hidden");}}
+  if(m.type==="leave"){lobbyPlayers=lobbyPlayers.filter(p=>p.id!==m.id);let b=otherBoats.get(m.id);if(b){scene.remove(b.group);otherBoats.delete(m.id);}renderLobby();}
+  if(m.type==="sealUpdate")setSealState(m.seal.id,m.seal.state);
+  if(m.type==="walrusUpdate")setWalrusState(m.walrus.id,m.walrus.state);
+  if(m.type==="event"&&m.playerId!==myId)toast("CREW ACTION: "+m.action.toUpperCase());
+  if(m.type==="full")toast("EXPEDITION FULL — 16 PLAYERS");
+ });
+ function applySnapshot(s){
+  lobbyPlayers=s.players||[];lobbyPlayers.forEach(p=>{if(p.id!==myId)updateOther(p);});if(boatRole==="passenger"&&joinedBoatId){const owner=lobbyPlayers.find(p=>p.id===joinedBoatId);if(owner){boat.position.set(owner.x,-.3,owner.z);boat.rotation.y=owner.rot||0;yaw=(owner.rot||0)+passengerViewYaw;}}
+  (s.seals||[]).forEach(s=>setSealState(s.id,s.state));(s.walruses||[]).forEach(w=>setWalrusState(w.id,w.state));
+  document.querySelector("#crew").textContent=lobbyPlayers.length+" / 16";renderLobby();
+ }
+ function updateOther(p){
+  const key=p.role==="passenger"?p.boatId:p.id;if(!key||key===myId)return;
+  let item=otherBoats.get(key);
+  if(!item){const group=makeBoat(p.boatType||"lund",0x8bb9b4);scene.add(group);item={group};otherBoats.set(key,item);}
+  item.group.position.set(p.x,-.3,p.z);item.group.rotation.y=p.rot||0;
+ }
+ return {send:m=>{if(ws.readyState===1)ws.send(JSON.stringify(m));}};
+}
+let net=connect();
+document.querySelector("#launch").addEventListener("click",()=>{
+ if(started)return;
+ if(!net){toast("CONNECTING TO EXPEDITION");return;}
+ if(desiredBoatId==="own")net.send({type:"ownBoat"});else net.send({type:"board",target:desiredBoatId});
+ started=true;document.querySelector("#intro").classList.add("hidden");document.querySelector("#hud").classList.remove("hidden");
+ initAudio();renderer.domElement.requestPointerLock?.();toast("JOINING CREW…");
+});
 function nearestSeal(max=60,state="swimming"){let best=null,d=1e9;for(let s of localSeals){if(!s.visible||s.userData.state!==state)continue;let q=s.position.distanceTo(boat.position);if(q<d){d=q;best=s;}}return d<max?best:null;}
 let selectedWeapon="rifle",activeHarpoon=null,towTarget=null,towProgress=0;
 function switchWeapon(kind){selectedWeapon=kind;weapon.visible=kind==="rifle"&&!aiming;if(heldHarpoon)heldHarpoon.visible=kind==="harpoon";document.querySelector("#weaponName").textContent=kind==="harpoon"?"HARPOON":"RIFLE";toast(kind==="harpoon"?"HARPOON EQUIPPED":"RIFLE EQUIPPED");}
@@ -449,13 +492,19 @@ function shootSeal(){
  toast("SHOT FIRED — BULLET DROP ACTIVE");
 }
 function knifeHarvest(){harvestAtIce();}
-document.addEventListener("keydown",e=>{keys[e.code]=true;if(!started)return;if(e.code==="KeyF"){net?.send({type:"action",action:"flare"});toast("FLARE LAUNCHED");}if(e.code==="KeyE"){if(towRig?.floatOnly){const d=Math.hypot(boat.position.x-towRig.floatPosition.x,boat.position.z-towRig.floatPosition.z);if(d<5.5){scene.remove(towRig.mesh,towRig.buoy,towRig.rope);towRig=null;toast("HARPOON FLOAT RETRIEVED — HARPOON READY");document.querySelector("#objective").textContent="Harpoon recovered · ready to throw";}else toast("FLOAT IS TOO FAR — DRIVE CLOSER TO RETRIEVE IT");return;}if(onFoot){const d=Math.hypot(playerPosition.x-boat.position.x,playerPosition.z-boat.position.z);if(d<4.8){onFoot=false;velocity=0;toast("BACK ABOARD — PRESS W TO DRIVE");document.querySelector("#objective").textContent="Explore the Arctic ice";}else toast("BOAT IS TOO FAR — WALK BACK TO IT");return;}let nearest=null,nearestD=1e9;for(const ice of iceFields){const d=Math.hypot(boat.position.x-ice.x,boat.position.z-ice.z);if(d<ice.radius+4.8&&d<nearestD){nearest=ice;nearestD=d;}}if(nearest){const dx=boat.position.x-nearest.x,dz=boat.position.z-nearest.z,len=Math.max(.001,Math.hypot(dx,dz));const lx=dx/len*.78,lz=dz/len*.78,co=Math.cos(nearest.rotation||0),si=Math.sin(nearest.rotation||0),localX=lx*co+lz*si,localZ=-lx*si+lz*co;playerPosition.set(nearest.x+localX*nearest.sx*.78,0,nearest.z+localZ*nearest.sz*.78);onFoot=true;velocity=0;toast("ON THE ICE — WASD TO WALK · E TO BOARD");document.querySelector("#objective").textContent="Explore the ice · return to the boat to board";return;}let t=nearestSeal(22,"swimming");if(t){toast("WILDLIFE SCANNED");document.querySelector("#objective").textContent="Wildlife sighted";}else toast("DRIVE CLOSER TO AN ICE FLOE TO GET OUT");}if(e.code==="Digit1")switchWeapon("rifle");if(e.code==="Digit2")switchWeapon("harpoon");if(e.code==="KeyG"&&selectedWeapon==="harpoon")fireHarpoon();if(e.code==="KeyR")beginTow();if(e.code==="KeyH")knifeHarvest();if(e.code==="KeyT")cycleWeather();if(e.code==="Escape"&&locked)document.exitPointerLock();});document.addEventListener("keyup",e=>keys[e.code]=false);
+document.addEventListener("keydown",e=>{keys[e.code]=true;if(!started)return;if(e.code==="KeyF"){net?.send({type:"action",action:"flare"});toast("FLARE LAUNCHED");}if(e.code==="KeyE"){if(boatRole==="passenger"){toast("YOU ARE RIDING AS A PASSENGER — THE DRIVER CONTROLS THE BOAT");return;}if(towRig?.floatOnly){const d=Math.hypot(boat.position.x-towRig.floatPosition.x,boat.position.z-towRig.floatPosition.z);if(d<5.5){scene.remove(towRig.mesh,towRig.buoy,towRig.rope);towRig=null;toast("HARPOON FLOAT RETRIEVED — HARPOON READY");document.querySelector("#objective").textContent="Harpoon recovered · ready to throw";}else toast("FLOAT IS TOO FAR — DRIVE CLOSER TO RETRIEVE IT");return;}if(onFoot){const d=Math.hypot(playerPosition.x-boat.position.x,playerPosition.z-boat.position.z);if(d<4.8){onFoot=false;velocity=0;toast("BACK ABOARD — PRESS W TO DRIVE");document.querySelector("#objective").textContent="Explore the Arctic ice";}else toast("BOAT IS TOO FAR — WALK BACK TO IT");return;}let nearest=null,nearestD=1e9;for(const ice of iceFields){const d=Math.hypot(boat.position.x-ice.x,boat.position.z-ice.z);if(d<ice.radius+4.8&&d<nearestD){nearest=ice;nearestD=d;}}if(nearest){const dx=boat.position.x-nearest.x,dz=boat.position.z-nearest.z,len=Math.max(.001,Math.hypot(dx,dz));const lx=dx/len*.78,lz=dz/len*.78,co=Math.cos(nearest.rotation||0),si=Math.sin(nearest.rotation||0),localX=lx*co+lz*si,localZ=-lx*si+lz*co;playerPosition.set(nearest.x+localX*nearest.sx*.78,0,nearest.z+localZ*nearest.sz*.78);onFoot=true;velocity=0;toast("ON THE ICE — WASD TO WALK · E TO BOARD");document.querySelector("#objective").textContent="Explore the ice · return to the boat to board";return;}let t=nearestSeal(22,"swimming");if(t){toast("WILDLIFE SCANNED");document.querySelector("#objective").textContent="Wildlife sighted";}else toast("DRIVE CLOSER TO AN ICE FLOE TO GET OUT");}if(e.code==="Digit1")switchWeapon("rifle");if(e.code==="Digit2")switchWeapon("harpoon");if(e.code==="KeyG"&&selectedWeapon==="harpoon")fireHarpoon();if(e.code==="KeyR")beginTow();if(e.code==="KeyH")knifeHarvest();if(e.code==="KeyT")cycleWeather();if(e.code==="Escape"&&locked)document.exitPointerLock();});document.addEventListener("keyup",e=>keys[e.code]=false);
 renderer.domElement.addEventListener("click",e=>{if(!started||e.button!==0)return;if(!locked)renderer.domElement.requestPointerLock?.();if(selectedWeapon==="rifle")shootSeal();else toast("HARPOON EQUIPPED — PRESS G TO THROW");});
 function animate(t){
  requestAnimationFrame(animate);
  const dt=Math.min(.04,(t-(animate.last||t))/1000);animate.last=t;updateSky(dt,t);
  if(started){
-  if(onFoot){
+  if(boatRole==="passenger"){
+   const owner=lobbyPlayers.find(p=>p.id===joinedBoatId);
+   if(owner){boat.position.set(owner.x,-.3+oceanWave(owner.x,owner.z,t)*.035,owner.z);boat.rotation.y=owner.rot||0;}
+   const seatEye=boat.localToWorld(new THREE.Vector3(.48,1.42,-1.68));
+   camera.position.copy(seatEye);camera.rotation.order="YXZ";camera.rotation.set(pitch,yaw,boat.rotation.z*.65);
+   camera.fov=aiming?24:68;camera.updateProjectionMatrix();weapon.visible=selectedWeapon==="rifle"&&!aiming;boat.visible=!aiming;
+  }else if(onFoot){
    const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0),speed=4.1;
    const dx=(-Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed*dt,dz=(-Math.cos(yaw)*forward-Math.sin(yaw)*side)*speed*dt,nx=playerPosition.x+dx,nz=playerPosition.z+dz;
    function playerOnIce(x,z){for(const ice of iceFields){const ox=x-ice.x,oz=z-ice.z,co=Math.cos(ice.rotation||0),si=Math.sin(ice.rotation||0),ix=ox*co+oz*si,iz=-ox*si+oz*co,rx=ice.sx*.91,rz=ice.sz*.91;if((ix*ix)/(rx*rx)+(iz*iz)/(rz*rz)<1)return true;}return false;}
@@ -603,7 +652,7 @@ function animate(t){
    }
   }
   updateEngineSound();
-  if(net&&t-lastSend>90){net.send({type:"state",name:document.querySelector("#callsign").value||"Explorer",x:boat.position.x,z:boat.position.z,rot:yaw,boat:selectedBoat,boatType:selectedBoat});lastSend=t;}
+  if(net&&t-lastSend>90){net.send({type:"state",name:document.querySelector("#callsign").value||"Explorer",x:boat.position.x,z:boat.position.z,rot:boatRole==="passenger"?passengerViewYaw:yaw,boat:selectedBoat,boatType:selectedBoat});lastSend=t;}
  }
  renderer.render(scene,camera);
 }
