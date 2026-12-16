@@ -448,10 +448,10 @@ const liveBullets=[];
 const bulletGeometry=new THREE.SphereGeometry(.035,6,5);
 const bulletMaterial=new THREE.MeshBasicMaterial({color:0xffd28a});
 const bulletSegment=new THREE.Vector3(),bulletToTarget=new THREE.Vector3(),bulletClosest=new THREE.Vector3();
-function applyBulletHit(chosen,chosenType,impactPoint){
+function applyBulletHit(chosen,chosenType,impactPoint,hitPart="body"){
  redHitSplat(chosen);
  if(chosenType==="seal"){
-  const seal=chosen,headCenter=seal.userData.head.getWorldPosition(new THREE.Vector3()),headshot=impactPoint.distanceTo(headCenter)<.43;
+  const seal=chosen,headshot=hitPart==="head";
   seal.userData.health=headshot?0:Math.max(0,(seal.userData.health??2)-1);
   updateSealHealthBar(seal,headshot);
   if(headshot||seal.userData.health===0){
@@ -469,18 +469,18 @@ function updateBulletProjectiles(dt){
   b.velocity.y-=9.81*dt;b.position.addScaledVector(b.velocity,dt);b.age+=dt;b.mesh.position.copy(b.position);
   bulletSegment.subVectors(b.position,previous);
   const segmentLengthSq=bulletSegment.lengthSq();
-  let chosen=null,chosenType="",best=Infinity,impact=null;
+  let chosen=null,chosenType="",chosenPart="body",best=Infinity,impact=null;
   const check=(obj,type,radius)=>{
    if(!obj.visible||obj.userData.state!=="swimming")return;
    obj.getWorldPosition(bulletToTarget);
    const t=segmentLengthSq>0?THREE.MathUtils.clamp(bulletToTarget.sub(previous).dot(bulletSegment)/segmentLengthSq,0,1):0;
    bulletClosest.copy(previous).addScaledVector(bulletSegment,t);
    const dSq=bulletClosest.distanceToSquared(bulletToTarget);
-   if(dSq<radius*radius&&t<best){best=t;chosen=obj;chosenType=type;impact=bulletClosest.clone();}
+   if(dSq<radius*radius&&t<best){best=t;chosen=obj;chosenType=type;chosenPart=part;impact=bulletClosest.clone();}
   };
-  for(const seal of localSeals)check(seal,"seal",.82);
+  for(const seal of localSeals){const size=seal.scale.x||1;check(seal,"seal",.88*size);check(seal,"seal",.46*size,seal.userData.head,"head");}
   for(const walrus of localWalruses)check(walrus,"walrus",1.05);
-  if(chosen){scene.remove(b.mesh);liveBullets.splice(i,1);applyBulletHit(chosen,chosenType,impact);continue;}
+  if(chosen){scene.remove(b.mesh);liveBullets.splice(i,1);applyBulletHit(chosen,chosenType,impact,chosenPart);continue;}
   if(b.position.y<-.8||b.age>3.2||b.position.distanceToSquared(b.origin)>62500){
    const rayDirection=b.velocity.clone().normalize();
    bulletSplash({ray:new THREE.Ray(b.origin,rayDirection)});
