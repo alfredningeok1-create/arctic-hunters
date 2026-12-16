@@ -14,12 +14,12 @@
   <h1>THE ICE<br><em>IS CALLING.</em></h1>
   <p>Take the Lund fishing boat through broken pack ice and join a shared Arctic expedition.</p>
   <label>CALLSIGN <input id="callsign" maxlength="18" value="Arctic Explorer"></label>
-  <div class="boat-picker"><div class="picker-title">CHOOSE YOUR CREW</div><div id="lobbyBoats" class="lobby-boats"><p class="lobby-empty">Connecting to expedition…</p></div></div>
-  <button id="launch">JOIN EXPEDITION <span>↗</span></button>
-  <small>Up to 16 explorers · First-person · Browser prototype</small>
+  <div class="server-picker"><div class="picker-title">MULTIPLAYER SERVER</div><div class="server-actions"><button type="button" id="createServer" class="server-choice selected">START YOUR OWN SERVER</button><button type="button" id="showJoin" class="server-choice">JOIN A SERVER</button></div><div id="joinCodeWrap" class="join-code hidden"><label>SERVER CODE<input id="serverCode" maxlength="5" placeholder="ENTER 5-LETTER CODE" autocomplete="off"></label></div><p id="serverStatus" class="lobby-empty">Create a server or enter a friend's server code.</p></div><div class="boat-picker"><div class="picker-title">CHOOSE YOUR CREW</div><div id="lobbyBoats" class="lobby-boats"><p class="lobby-empty">Connecting to expedition…</p></div></div>
+  <button id="launch">CONTINUE <span>↗</span></button>
+  <small>Up to 15 players per server · First-person · Browser prototype</small>
 </section>
 <div id="hud" class="hidden">
-  <div class="stats"><div><small>VESSEL</small><b id="vesselName">LUND</b></div><div><small>CONDITIONS</small><b id="conditions">CLEAR · −8°C</b></div><div><small>CREW ONLINE</small><b id="crew">1 / 16</b></div></div>
+  <div class="stats"><div><small>VESSEL</small><b id="vesselName">LUND</b></div><div><small>CONDITIONS</small><b id="conditions">CLEAR · −8°C</b></div><div><small>CREW ONLINE</small><b id="crew">1 / 15</b></div></div>
   <div class="reticle"><i></i><i></i></div>
   <div id="weaponStatus">EQUIPPED: <b id="weaponName">RIFLE</b></div>
   <div id="sealHealth" class="hidden" data-state="hit"><div class="seal-health-head"><b id="sealHealthName">BEARDED SEAL</b><span id="sealHealthText">2 / 2 HITS REMAINING</span></div><div class="seal-health-track"><i id="sealHealthFill"></i></div><small>BODY: 2 HITS · HEAD: 1 HIT</small></div>
