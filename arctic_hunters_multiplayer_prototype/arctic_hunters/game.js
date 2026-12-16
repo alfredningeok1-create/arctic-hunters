@@ -33,8 +33,8 @@ const sandMat=new THREE.MeshStandardMaterial({color:0x776d5b,roughness:1});
 const pebbleMat=new THREE.MeshStandardMaterial({color:0x5c584f,roughness:1});
 const wetSandMat=new THREE.MeshStandardMaterial({color:0x494d49,roughness:1});
 const beachShape=new THREE.Shape();
-beachShape.moveTo(-150,-34);
-beachShape.bezierCurveTo(-92,-40,82,-39,150,-29);
+beachShape.moveTo(-150,-92);
+beachShape.bezierCurveTo(-92,-98,82,-97,150,-87);
 beachShape.lineTo(151,12);
 beachShape.bezierCurveTo(102,17,66,14,20,18);
 beachShape.bezierCurveTo(-36,21,-96,14,-151,19);
@@ -46,6 +46,36 @@ wetBandShape.moveTo(-151,10);wetBandShape.bezierCurveTo(-82,7,80,9,151,5);
 wetBandShape.lineTo(151,13);wetBandShape.bezierCurveTo(80,18,-80,18,-151,19);wetBandShape.closePath();
 const wetBand=new THREE.Mesh(new THREE.ShapeGeometry(wetBandShape,60),wetSandMat);
 wetBand.rotation.x=-Math.PI/2;wetBand.position.y=.145;beachGroup.add(wetBand);
+// Small Arctic coastal town set back from the continuous beach.
+const townMat=new THREE.MeshStandardMaterial({color:0x8b3f2d,roughness:.9});
+const blueTownMat=new THREE.MeshStandardMaterial({color:0x3f6672,roughness:.9});
+const paleTownMat=new THREE.MeshStandardMaterial({color:0xc5c0ad,roughness:.95});
+const roofMat=new THREE.MeshStandardMaterial({color:0x303a3d,roughness:.95});
+const trimMat=new THREE.MeshStandardMaterial({color:0xe3dfd1,roughness:.8});
+const roadMat=new THREE.MeshStandardMaterial({color:0x555653,roughness:1});
+const road=new THREE.Mesh(new THREE.PlaneGeometry(286,5),roadMat);
+road.rotation.x=-Math.PI/2;road.position.set(0,.17,-67);beachGroup.add(road);
+for(let i=0;i<10;i++){
+ const x=-126+i*28+(i%2?3:-3),z=-52-(i%3)*13;
+ const w=9+(i%3)*1.8,d=7+(i%2)*2;
+ const wallMat=i%3===0?townMat:(i%3===1?blueTownMat:paleTownMat);
+ const cabin=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,5.2,d),wallMat);body.position.y=2.8;cabin.add(body);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(w*.78,3.3,4),roofMat);roof.rotation.y=Math.PI/4;roof.position.y=7;cabin.add(roof);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(1.35,2.8,.14),roofMat);door.position.set(0,1.55,d/2+.08);cabin.add(door);
+ for(const side of [-1,1]){
+  const win=new THREE.Mesh(new THREE.BoxGeometry(1.65,1.35,.16),trimMat);win.position.set(side*w*.27,3.5,d/2+.09);cabin.add(win);
+  const pane=new THREE.Mesh(new THREE.BoxGeometry(1.25,1,.18),blueTownMat);pane.position.set(side*w*.27,3.5,d/2+.16);cabin.add(pane);
+ }
+ cabin.position.set(x,.16,z);beachGroup.add(cabin);
+}
+for(let i=0;i<6;i++){
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,7,6),roofMat);
+ pole.position.set(-105+i*42,3.6,-70);beachGroup.add(pole);
+ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.32,8,8),trimMat);lamp.position.set(-105+i*42,7.2,-70);beachGroup.add(lamp);
+}
+const dock=new THREE.Mesh(new THREE.BoxGeometry(4,.45,24),new THREE.MeshStandardMaterial({color:0x66594a,roughness:1}));
+dock.position.set(95,.22,-4);beachGroup.add(dock);
 for(let i=0;i<1500;i++){
  const r=.07+Math.random()*.2,pebble=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0),i%5===0?iceBaseMat:pebbleMat);
  pebble.scale.set(1.35,.42,.82);pebble.position.set((Math.random()-.5)*298,.19+Math.random()*.035,-25+Math.random()*39);
