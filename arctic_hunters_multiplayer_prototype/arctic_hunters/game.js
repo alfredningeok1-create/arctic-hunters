@@ -241,6 +241,7 @@ function makeAnimal(type,x,z){
  const cream=new THREE.MeshStandardMaterial({color:0xd1c8ad,roughness:1});
  const pale=new THREE.MeshStandardMaterial({color:0xb9b29d,roughness:1});
  const muzzleMat=new THREE.MeshStandardMaterial({color:0x302c28,roughness:.95});
+ const legPivots=[];
  function ellipsoid(mat,pos,scale,detail=16){
   const m=new THREE.Mesh(new THREE.SphereGeometry(1,detail,12),mat);m.position.set(...pos);m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;
  }
@@ -267,7 +268,6 @@ function makeAnimal(type,x,z){
    ellipsoid(dark,[side*.235,2.27,-1.49],[.045,.05,.035],10);
   }
   // Four articulated legs on pivots so the caribou can cycle through a natural running gait.
-  const legPivots=[];
   for(const side of [-1,1])for(const zLeg of [-.76,.82]){
    const hipX=side*.42,front=zLeg<0;
    const legPivot=new THREE.Group();
