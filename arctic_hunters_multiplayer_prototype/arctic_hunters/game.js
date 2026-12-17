@@ -219,32 +219,35 @@ function makeJetBoat(){
  const rubber=new THREE.MeshStandardMaterial({color:0x20272a,roughness:.82});
  const blue=new THREE.MeshStandardMaterial({color:0x123f83,metalness:.38,roughness:.28});
  const white=new THREE.MeshStandardMaterial({color:0xe6e8e4,metalness:.25,roughness:.34});
- const bottom=new THREE.Mesh(new THREE.BoxGeometry(2.45,.16,6.25),hullMat);bottom.position.set(0,-.05,0);g.add(bottom);
- const bowPlate=new THREE.Mesh(new THREE.ConeGeometry(1.23,1.65,4),hullMat);bowPlate.rotation.x=Math.PI/2;bowPlate.position.set(0,-.045,-3.72);bowPlate.scale.set(1,.13,1);g.add(bowPlate);
+ const bottom=new THREE.Mesh(new THREE.BoxGeometry(3.05,.18,8.15),hullMat);bottom.position.set(0,-.05,0);g.add(bottom);
+ const bowPlate=new THREE.Mesh(new THREE.ConeGeometry(1.53,2.1,4),hullMat);bowPlate.rotation.x=Math.PI/2;bowPlate.position.set(0,-.045,-4.85);bowPlate.scale.set(1,.13,1);g.add(bowPlate);
  for(const side of [-1,1]){
-  const panel=new THREE.Mesh(new THREE.BoxGeometry(.11,.52,5.75),hullMat);panel.position.set(side*1.2,.19,.02);g.add(panel);
-  const rail=new THREE.Mesh(new THREE.BoxGeometry(.18,.09,5.9),innerMat);rail.position.set(side*1.2,.49,-.02);g.add(rail);
-  for(let i=0;i<9;i++){const rib=new THREE.Mesh(new THREE.BoxGeometry(.055,.035,.12),innerMat);rib.position.set(side*1.13,.43,-2.35+i*.58);g.add(rib);}
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(.12,.62,7.55),hullMat);panel.position.set(side*1.5,.19,.02);g.add(panel);
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(.2,.1,7.7),innerMat);rail.position.set(side*1.5,.49,-.02);g.add(rail);
+  for(let i=0;i<9;i++){const rib=new THREE.Mesh(new THREE.BoxGeometry(.055,.035,.12),innerMat);rib.position.set(side*1.43,.43,-2.35+i*.58);g.add(rib);}
  }
- const transom=new THREE.Mesh(new THREE.BoxGeometry(2.4,.62,.16),hullMat);transom.position.set(0,.18,3.05);g.add(transom);
- const floor=new THREE.Mesh(new THREE.BoxGeometry(2.16,.08,5.65),innerMat);floor.position.set(0,.045,-.02);g.add(floor);
- for(const z of [-1.45,.35,2.0]){
-  const bench=new THREE.Mesh(new THREE.BoxGeometry(2.05,.13,.42),hullMat);bench.position.set(0,.43,z);g.add(bench);
-  const cushion=new THREE.Mesh(new THREE.BoxGeometry(1.86,.09,.34),rubber);cushion.position.set(0,.54,z);g.add(cushion);
+ const transom=new THREE.Mesh(new THREE.BoxGeometry(3.0,.72,.18),hullMat);transom.position.set(0,.2,4.05);g.add(transom);
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(2.72,.09,7.45),innerMat);floor.position.set(0,.045,-.02);g.add(floor);
+ for(const z of [-2.0,.25,2.45]){
+  const bench=new THREE.Mesh(new THREE.BoxGeometry(2.65,.15,.5),hullMat);bench.position.set(0,.43,z);g.add(bench);
+  const cushion=new THREE.Mesh(new THREE.BoxGeometry(2.42,.1,.4),rubber);cushion.position.set(0,.54,z);g.add(cushion);
  }
- const console=new THREE.Mesh(new THREE.BoxGeometry(.42,.55,.38),innerMat);console.position.set(-.68,.42,-2.1);g.add(console);
- const tiller=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.72,10),rubber);tiller.rotation.z=Math.PI/2;tiller.position.set(-.2,.84,-2.05);g.add(tiller);
- const mount=new THREE.Mesh(new THREE.BoxGeometry(.62,.3,.22),rubber);mount.position.set(0,.48,3.17);g.add(mount);
- const engine=new THREE.Group();engine.position.set(0,.72,3.28);g.add(engine);
- const cowling=new THREE.Mesh(new THREE.BoxGeometry(.72,.82,.62),blue);cowling.position.y=.48;engine.add(cowling);
- const top=new THREE.Mesh(new THREE.SphereGeometry(.37,16,10),blue);top.scale.set(1,.48,.86);top.position.set(0,.87,0);engine.add(top);
- const stripe=new THREE.Mesh(new THREE.BoxGeometry(.735,.09,.635),white);stripe.position.set(0,.44,0);engine.add(stripe);
- const shaft=new THREE.Mesh(new THREE.BoxGeometry(.16,.82,.2),innerMat);shaft.position.set(0,-.25,.02);engine.add(shaft);
- const lower=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.38,4,8),hullMat);lower.position.set(0,-.69,.02);engine.add(lower);
+ const console=new THREE.Mesh(new THREE.BoxGeometry(.42,.55,.38),innerMat);console.position.set(-.88,.48,-2.85);g.add(console);
+ const tiller=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.72,10),rubber);tiller.rotation.z=Math.PI/2;tiller.position.set(-.3,.92,-2.8);g.add(tiller);
+ const mount=new THREE.Mesh(new THREE.BoxGeometry(.76,.34,.24),rubber);mount.position.set(0,.55,4.18);g.add(mount);
+ const engine=new THREE.Group();engine.position.set(0,.72,4.35);g.add(engine);
+ const cowling=new THREE.Mesh(new THREE.BoxGeometry(.88,1.0,.74),blue);cowling.position.y=.48;engine.add(cowling);
+ const top=new THREE.Mesh(new THREE.SphereGeometry(.45,16,10),blue);top.scale.set(1,.48,.86);top.position.set(0,.87,0);engine.add(top);
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(.895,.11,.755),white);stripe.position.set(0,.44,0);engine.add(stripe);
+ const shaft=new THREE.Mesh(new THREE.BoxGeometry(.19,1.0,.23),innerMat);shaft.position.set(0,-.25,.02);engine.add(shaft);
+ const lower=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.46,4,8),hullMat);lower.position.set(0,-.69,.02);engine.add(lower);
  const skeg=new THREE.Mesh(new THREE.BoxGeometry(.08,.38,.25),hullMat);skeg.position.set(0,-.91,-.08);engine.add(skeg);
  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.22,12),innerMat);hub.rotation.x=Math.PI/2;hub.position.set(0,-.79,.23);engine.add(hub);
  for(let i=0;i<3;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.055,.42,.09),hullMat);blade.position.set(0,-.79,.23);blade.rotation.z=i*Math.PI*2/3;engine.add(blade);}
- const bowRub=new THREE.Mesh(new THREE.BoxGeometry(1.95,.08,.12),rubber);bowRub.position.set(0,.48,-2.86);g.add(bowRub);
+ const bowRub=new THREE.Mesh(new THREE.BoxGeometry(2.45,.09,.14),rubber);bowRub.position.set(0,.54,-3.78);g.add(bowRub);
+ // SeaArk-style dark-blue hull side accent with matching Yamaha blue/white motor.
+ const accent=new THREE.Mesh(new THREE.BoxGeometry(3.055,.13,7.45),blue);accent.position.set(0,.14,0);g.add(accent);
+ const accentInset=new THREE.Mesh(new THREE.BoxGeometry(3.07,.055,7.35),hullMat);accentInset.position.set(0,.235,0);g.add(accentInset);
  return g;
 }
 const boat=makeJetBoat();boat.position.set(riverX(0),-.045,0);scene.add(boat);
