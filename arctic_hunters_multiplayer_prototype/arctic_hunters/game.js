@@ -291,7 +291,7 @@ function makeJetBoat(){
   const cushion=new THREE.Mesh(new THREE.BoxGeometry(2.4,.1,.39),seatMat);cushion.position.set(0,.46,z);g.add(cushion);
  }
  // Driver's helm: raised aluminum console, instrument panel and realistic steering wheel.
- const helmX=-.62, helmZ=1.92;
+ const helmX=+0.62, helmZ=1.92;
  const console=new THREE.Mesh(new THREE.BoxGeometry(.88,.98,.72),insideMat);
  console.position.set(helmX,.78,helmZ);console.castShadow=true;g.add(console);
  const consoleFace=new THREE.Mesh(new THREE.BoxGeometry(.82,.52,.075),motorMat);
@@ -512,7 +512,9 @@ function animate(){
    if(bankBumpCooldown<=0){toast("BANK CONTACT — BACK UP AND STEER INTO THE CHANNEL");bankBumpCooldown=1.5;}
   }else{boat.position.x=nextX;boat.position.z=nextZ;}
   boat.position.y=-.045+Math.sin(time*1.7)*.025;
-  const target=new THREE.Vector3(boat.position.x+Math.sin(heading+mouseYaw)*.05,boat.position.y+2.35,boat.position.z-Math.cos(heading+mouseYaw)*.05);
+  // First-person view is seated at the helm, on the same side as the console and wheel.
+  const helmOffset=new THREE.Vector3(.62,1.62,2.72).applyAxisAngle(new THREE.Vector3(0,1,0),heading);
+  const target=new THREE.Vector3(boat.position.x+helmOffset.x,boat.position.y+helmOffset.y,boat.position.z+helmOffset.z);
   camera.position.lerp(target,1-Math.exp(-dt*8));
   camera.rotation.order="YXZ";camera.rotation.y=heading+mouseYaw;camera.rotation.x=mousePitch;
  }else{
