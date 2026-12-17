@@ -24,7 +24,45 @@ const mats={
  dark:new THREE.MeshStandardMaterial({color:0x263238,roughness:.75}),
  orange:new THREE.MeshStandardMaterial({color:0xc4773d,roughness:.65})
 };
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(1100,1100),mats.tundra);ground.rotation.x=-Math.PI/2;ground.position.y=-.65;ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1100,1100),mats.tundra);ground.rotation.x=-Math.PI/2;ground.position.y=-.65;
+ground.receiveShadow=true;scene.add(ground);
+
+// Broad North Slope river bluffs: irregular tundra terraces rising above the floodplain.
+const bluffMat=new THREE.MeshStandardMaterial({color:0x77775a,roughness:1,vertexColors:true});
+const bluffTopMat=new THREE.MeshStandardMaterial({color:0x62694e,roughness:1});
+function makeBluff(cx,cz,rx,rz,height,seed){
+ const rings=9,steps=32,verts=[],colors=[],indices=[];
+ const rand=(a,b)=>Math.sin(a*12.9898+b*78.233+seed*37.719)*.5+.5;
+ for(let ring=0;ring<=rings;ring++){
+  const t=ring/rings;
+  for(let j=0;j<=steps;j++){
+   const a=j/steps*Math.PI*2,edge=1+(rand(j,ring)-.5)*.16;
+   const radius=t*edge;
+   const x=cx+Math.cos(a)*rx*radius,z=cz+Math.sin(a)*rz*radius;
+   const terrace=Math.sin(t*13+seed)*.65+Math.sin(t*27+seed*2)*.25;
+   const h=height*Math.pow(Math.max(0,1-t*t),.72)+terrace*(.35+t*.45);
+   verts.push(x,-.65+Math.max(0,h),z);
+   const band=h<height*.28?0:h<height*.62?1:2;
+   const palette=[[.43,.42,.32],[.48,.46,.34],[.39,.43,.31]][band];
+   const variation=.94+rand(j,ring)*.12;
+   colors.push(palette[0]*variation,palette[1]*variation,palette[2]*variation);
+   if(ring<rings&&j<steps){const n=ring*(steps+1)+j;indices.push(n,n+steps+1,n+1,n+1,n+steps+1,n+steps+2);}
+  }
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,bluffMat);mesh.receiveShadow=true;mesh.castShadow=true;scene.add(mesh);
+ // Low, broken gravel cut-bank apron at the base of each bluff.
+ const apron=new THREE.Mesh(new THREE.CylinderGeometry(rx*.88,rx,1.1,24,1,true),new THREE.MeshStandardMaterial({color:0x827b68,roughness:1,side:THREE.DoubleSide}));
+ apron.scale.set(1,1,rz/rx);apron.position.set(cx,-.12,cz);apron.rotation.y=seed*.7;scene.add(apron);
+}
+for(let i=0;i<13;i++){
+ const z=-455+i*76+(Math.random()-.5)*30;
+ for(const side of [-1,1]){
+  const offset=72+Math.random()*45;
+  makeBluff(riverX(z)+side*offset,z+(Math.random()-.5)*28,48+Math.random()*34,58+Math.random()*28,5+Math.random()*9,i*2+(side>0?1:0));
+ }
+}
+
 
 // Winding river ribbon: only the channel is water; the tundra stays dry.
 function riverX(z){return Math.sin(z*.006)*43+Math.sin(z*.015)*11;}
