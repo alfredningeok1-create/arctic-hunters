@@ -266,14 +266,20 @@ function makeAnimal(type,x,z){
    const ear=ellipsoid(brown,[side*.35,2.35,-1.02],[.13,.10,.34]);ear.rotation.y=side*.48;ear.rotation.z=-side*.2;
    ellipsoid(dark,[side*.235,2.27,-1.49],[.045,.05,.035],10);
   }
-  // Four long, narrow legs with visible upper and lower segments and dark split hooves.
+  // Four articulated legs on pivots so the caribou can cycle through a natural running gait.
+  const legPivots=[];
   for(const side of [-1,1])for(const zLeg of [-.76,.82]){
    const hipX=side*.42,front=zLeg<0;
+   const legPivot=new THREE.Group();
+   legPivot.position.set(hipX,1.08,zLeg);group.add(legPivot);
    const upper=new THREE.Mesh(new THREE.CylinderGeometry(.105,.075,.55,9),brown);
-   upper.position.set(hipX,front?1.00:1.02,zLeg);upper.rotation.z=side*.035;group.add(upper);
-   const lower=new THREE.Mesh(new THREE.CylinderGeometry(.052,.068,.58,8),dark);
-   lower.position.set(hipX,front?.43:.44,zLeg+(front?-.04:.05));group.add(lower);
-   ellipsoid(dark,[hipX,.13,zLeg+(front?-.07:.07)],[.105,.12,.16],10);
+   upper.position.y=-.27;upper.rotation.z=side*.025;legPivot.add(upper);
+   const knee=new THREE.Group();knee.position.set(0,-.53,0);legPivot.add(knee);
+   const lower=new THREE.Mesh(new THREE.CylinderGeometry(.052,.068,.57,8),dark);
+   lower.position.y=-.28;knee.add(lower);
+   const hoof=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,.23),dark);
+   hoof.position.set(0,-.59,-.025);knee.add(hoof);
+   legPivots.push({pivot:legPivot,knee,front,side});
   }
   // Large branching caribou antlers: broad swept main beams, brow tines and multiple crown points.
   for(const side of [-1,1]){
@@ -304,7 +310,7 @@ function makeAnimal(type,x,z){
   }else{const hump=new THREE.Mesh(new THREE.SphereGeometry(.5,12,10),brown);hump.scale.set(1,.75,1.2);hump.position.set(0,1.8,.25);group.add(hump);}
  }
  group.position.set(x,-.65,z);
- group.userData={type,phase:Math.random()*6.28,speed:.4+Math.random()*.4,alive:true,hp:2+Math.floor(Math.random()*3),maxHp:0,homeX:x,homeZ:z};
+ group.userData={type,phase:Math.random()*6.28,speed:.4+Math.random()*.4,alive:true,hp:2+Math.floor(Math.random()*3),maxHp:0,homeX:x,homeZ:z,legPivots:isCaribou?legPivots:[],baseY:-.65};
  group.userData.maxHp=group.userData.hp;scene.add(group);return group;
 }
 const animals=[];
@@ -347,7 +353,24 @@ function animate(){
  const rainPos=rain.geometry.attributes.position;
  for(let i=0;i<rainPos.count;i++){let y=rainPos.getY(i)-dt*25;if(y<0)y=55+Math.random()*10;rainPos.setY(i,y);}
  rainPos.needsUpdate=true;
- for(const a of animals){if(!a.userData.alive)continue;const u=a.userData;u.phase+=dt*.8;a.position.x=u.homeX+Math.sin(u.phase*.3)*4;a.position.z=u.homeZ+Math.cos(u.phase*.25)*5;a.rotation.y=Math.sin(u.phase*.3)*.18;}
+ for(const a of animals){
+  if(!a.userData.alive)continue;
+  const u=a.userData;u.phase+=dt*(u.type==="CARIBOU"?5.2:1.1);
+  const moving=u.type==="CARIBOU";
+  a.position.x=u.homeX+Math.sin(u.phase*.12)*4;
+  a.position.z=u.homeZ+Math.cos(u.phase*.12)*5;
+  a.rotation.y=Math.sin(u.phase*.12)*.18;
+  if(moving){
+   const gait=u.phase;
+   a.position.y=u.baseY+Math.abs(Math.sin(gait*2))*.13;
+   for(const leg of u.legPivots){
+    const offset=leg.front?0:Math.PI*.72;
+    const stride=Math.sin(gait+offset+(leg.side<0?Math.PI:0));
+    leg.pivot.rotation.x=stride*.62;
+    leg.knee.rotation.x=Math.max(0,-stride)*.9+.12;
+   }
+  }
+ }
  if(boatMode){
   const throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0),steer=(keys.KeyA?1:0)-(keys.KeyD?1:0);
   boatSpeed=THREE.MathUtils.clamp(boatSpeed+throttle*dt*4.2,-3.5,12);boatSpeed*=Math.pow(.985,dt*60);
