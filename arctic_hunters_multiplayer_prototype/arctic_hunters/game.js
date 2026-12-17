@@ -504,6 +504,27 @@ function startEngineAudio(){
  const pulse=ctx.createOscillator();pulse.type="triangle";pulse.frequency.value=116;const pulseGain=ctx.createGain();pulseGain.gain.value=.08;pulse.connect(pulseGain);pulseGain.connect(filter);pulse.start();
  engineAudio={ctx,master,fundamental,exhaust,pulse,filter};
 }
+function playRifleShot(){
+ if(!engineAudio)return;
+ const ctx=engineAudio.ctx;
+ if(ctx.state==="suspended")ctx.resume();
+ const now=ctx.currentTime;
+ // Short broadband crack with a low, outdoor-style report tail, synthesized locally.
+ const length=Math.floor(ctx.sampleRate*.48),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);
+ for(let i=0;i<length;i++){
+  const t=i/ctx.sampleRate;
+  const envelope=Math.exp(-t*15)*(1-.35*Math.exp(-t*90));
+  data[i]=(Math.random()*2-1)*envelope;
+ }
+ const noise=ctx.createBufferSource();noise.buffer=buffer;
+ const filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.setValueAtTime(4200,now);filter.frequency.exponentialRampToValueAtTime(500,now+.38);
+ const crack=ctx.createGain();crack.gain.setValueAtTime(.9,now);crack.gain.exponentialRampToValueAtTime(.001,now+.46);
+ noise.connect(filter);filter.connect(crack);crack.connect(ctx.destination);noise.start(now);noise.stop(now+.48);
+ const boom=ctx.createOscillator(),boomGain=ctx.createGain();
+ boom.type="sine";boom.frequency.setValueAtTime(105,now);boom.frequency.exponentialRampToValueAtTime(38,now+.22);
+ boomGain.gain.setValueAtTime(.55,now);boomGain.gain.exponentialRampToValueAtTime(.001,now+.28);
+ boom.connect(boomGain);boomGain.connect(ctx.destination);boom.start(now);boom.stop(now+.3);
+}
 function updateEngineAudio(){
  if(!engineAudio)return;
  const {ctx,master,fundamental,exhaust,pulse,filter}=engineAudio;
@@ -653,7 +674,7 @@ document.addEventListener("keyup",e=>keys[e.code]=false);
 function fire(){
  if(activeTool!=="RIFLE"||shotCooldown>0||isReloading)return;
  if(rifleAmmo<=0){toast("MAGAZINE EMPTY — PRESS R TO RELOAD");return;}
- shotCooldown=.55;rifleAmmo--;updateAmmoHud();
+ startEngineAudio();if(engineAudio&&engineAudio.ctx.state==="suspended")engineAudio.ctx.resume();\n shotCooldown=1.3;rifleAmmo--;updateAmmoHud();playRifleShot();
  const origin=camera.position.clone(),dir=new THREE.Vector3();camera.getWorldDirection(dir);raycaster.set(origin,dir);raycaster.far=180;
  const targets=[];animals.forEach(a=>{if(a.userData.alive)a.traverse(o=>{if(o.isMesh)targets.push(o);});});
  const hit=raycaster.intersectObjects(targets,false)[0];
