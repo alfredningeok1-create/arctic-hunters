@@ -164,7 +164,8 @@ for(let i=0;i<=riverSegments;i++){
 const riverGeo=new THREE.BufferGeometry();
 riverGeo.setAttribute("position",new THREE.Float32BufferAttribute(riverVerts,3));
 riverGeo.setIndex(riverIndices);riverGeo.computeVertexNormals();
-const water=new THREE.Mesh(riverGeo,new THREE.MeshStandardMaterial({color:0x477b82,roughness:.2,metalness:.12,transparent:true,opacity:.64,depthWrite:false,side:THREE.DoubleSide}));
+const waterMaterial=new THREE.MeshStandardMaterial({color:0x8fb8b5,roughness:.14,metalness:.02,transparent:true,opacity:.34,depthWrite:false,side:THREE.DoubleSide});
+const water=new THREE.Mesh(riverGeo,waterMaterial);
 water.position.y=0;
 
 water.receiveShadow=true;scene.add(water);
@@ -178,7 +179,25 @@ for(let i=0;i<=riverSegments;i++){
  if(i<riverSegments){const a=i*2;bedIndices.push(a,a+2,a+1,a+1,a+2,a+3);}
 }
 const bedGeo=new THREE.BufferGeometry();bedGeo.setAttribute("position",new THREE.Float32BufferAttribute(bedVerts,3));bedGeo.setIndex(bedIndices);bedGeo.computeVertexNormals();
-const bedMesh=new THREE.Mesh(bedGeo,new THREE.MeshStandardMaterial({color:0x625f50,roughness:1,side:THREE.DoubleSide}));scene.add(bedMesh);
+const bedMesh=new THREE.Mesh(bedGeo,new THREE.MeshStandardMaterial({color:0x827b68,roughness:1,side:THREE.DoubleSide}));scene.add(bedMesh);
+// Submerged rounded gravel and stones make the riverbed visible through the clear water.
+const riverStoneGeo=new THREE.DodecahedronGeometry(.34,1);
+const riverStoneMats=[0x827c6c,0xaaa08a,0x696b60,0x958b76].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
+const riverStoneMeshes=riverStoneMats.map(mat=>new THREE.InstancedMesh(riverStoneGeo,mat,520));
+const riverStoneCounts=[0,0,0,0],riverStoneDummy=new THREE.Object3D();
+for(let i=0;i<520;i++){
+ const z=-515+Math.random()*1030;
+ const slope=(riverX(z+1)-riverX(z-1))/2,n=Math.sqrt(1+slope*slope);
+ const lateral=(Math.random()-.5)*2*(riverHalfWidth-1);
+ riverStoneDummy.position.set(riverX(z)+(lateral/n),-1.34+Math.random()*.035,z-lateral*slope/n);
+ const size=.28+Math.random()*1.5;
+ riverStoneDummy.scale.set(size,size*(.38+Math.random()*.18),size*(.65+Math.random()*.4));
+ riverStoneDummy.rotation.set(Math.random()*.22,Math.random()*Math.PI,Math.random()*.22);
+ riverStoneDummy.updateMatrix();
+ const type=Math.floor(Math.random()*4);riverStoneMeshes[type].setMatrixAt(riverStoneCounts[type]++,riverStoneDummy.matrix);
+}
+riverStoneMeshes.forEach((mesh,i)=>{mesh.count=riverStoneCounts[i];mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;scene.add(mesh);});
+
 // A darker, deeper navigable ribbon follows the river's winding centerline.
 const deepVerts=[],deepIndices=[];
 for(let i=0;i<=riverSegments;i++){
@@ -582,7 +601,7 @@ function animate(){
  shotCooldown=Math.max(0,shotCooldown-dt);
  bankBumpCooldown=Math.max(0,bankBumpCooldown-dt);
  const w=water.geometry.attributes.position;
- for(let i=0;i<w.count;i++){const x=w.getX(i),z=w.getY(i);w.setY(i,baseY[i]+Math.sin(x*.12+time*1.3)*.035+Math.cos(z*.08-time)*.025);}
+ for(let i=0;i<w.count;i++){const x=w.getX(i),z=w.getZ(i);w.setY(i,baseY[i]+Math.sin(x*.12+z*.035+time*1.3)*.028+Math.cos(z*.08-time*.8)*.018);}
  w.needsUpdate=true;water.geometry.computeVertexNormals();
  const rainPos=rain.geometry.attributes.position;
  for(let i=0;i<rainPos.count;i++){let y=rainPos.getY(i)-dt*25;if(y<0)y=55+Math.random()*10;rainPos.setY(i,y);}
