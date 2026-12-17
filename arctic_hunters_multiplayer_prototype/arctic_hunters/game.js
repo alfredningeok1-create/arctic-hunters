@@ -78,7 +78,53 @@ const riverGeo=new THREE.BufferGeometry();
 riverGeo.setAttribute("position",new THREE.Float32BufferAttribute(riverVerts,3));
 riverGeo.setIndex(riverIndices);riverGeo.computeVertexNormals();
 const water=new THREE.Mesh(riverGeo,new THREE.MeshStandardMaterial({color:0x315e68,roughness:.22,metalness:.18,transparent:true,opacity:.94,side:THREE.DoubleSide}));
-water.position.y=0;water.receiveShadow=true;scene.add(water);
+water.position.y=0;
+water.receiveShadow=true;scene.add(water);
+
+// Eroded cut banks: steep exposed silt/clay faces, layered soil and undercut toes.
+const dirtFaceMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:THREE.DoubleSide});
+const dirtColors=[[.34,.27,.19],[.48,.36,.24],[.57,.44,.29],[.29,.27,.20]];
+for(const side of [-1,1]){
+ const segs=190,verts=[],colors=[],indices=[];
+ for(let i=0;i<=segs;i++){
+  const z=-500+i*(1000/segs),x=riverX(z);
+  const dx=(riverX(z+2)-riverX(z-2))/4,norm=Math.sqrt(1+dx*dx),nx=1/norm,nz=-dx/norm;
+  const bend=Math.abs(riverX(z+18)-2*riverX(z)+riverX(z-18));
+  const bankOffset=riverHalfWidth+1.5+Math.sin(z*.037+side)*1.3;
+  const bx=x+nx*bankOffset*side,bz=z+nz*bankOffset*side;
+  const height=1.1+Math.min(4.2,bend*.16)+Math.max(0,Math.sin(z*.018+side*2))*.9;
+  const toeY=-.42,topY=-.65+height;
+  // Slightly scalloped face profile gives the bank an eroded, irregular edge.
+  const bulge=Math.sin(z*.11+side)*.38+Math.sin(z*.037)*.25;
+  verts.push(bx,-.55,bz,bx+nx*bulge,topY,bz+nz*bulge);
+  for(let k=0;k<2;k++){
+   const band=k===0?0:((i%9<3)?1:2),c=dirtColors[band],v=.92+((i*17+k*7)%11)*.012;
+   colors.push(c[0]*v,c[1]*v,c[2]*v);
+  }
+  if(i<segs){const n=i*2;indices.push(n,n+1,n+2,n+1,n+3,n+2);}
+  // Slumped gravel and mud at the foot of the bank, concentrated on outside bends.
+  if(i%3===0){
+   const amount=Math.min(1,bend*.09);
+   const peb=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+amount*.65,0),new THREE.MeshStandardMaterial({color:i%2?0x827967:0x6b6252,roughness:1}));
+   peb.position.set(bx+nx*(1.4+Math.random()*2),-.35,bz+nz*(1.4+Math.random()*2));peb.scale.set(1,.45,1.5);peb.rotation.y=Math.random()*Math.PI;scene.add(peb);
+  }
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const face=new THREE.Mesh(geo,dirtFaceMat);face.castShadow=true;face.receiveShadow=true;scene.add(face);
+}
+
+// Broken slumps and exposed gravel shelves at the outside of sharper river bends.
+for(let z=-450;z<=450;z+=38){
+ const bend=Math.abs(riverX(z+24)-2*riverX(z)+riverX(z-24));
+ if(bend<1.2)continue;
+ const side=(riverX(z+24)-2*riverX(z)+riverX(z-24))>0?1:-1;
+ const x=riverX(z)+side*22;
+ for(let j=0;j<5;j++){
+  const shelf=new THREE.Mesh(new THREE.DodecahedronGeometry(1.2+Math.random()*1.8,0),new THREE.MeshStandardMaterial({color:j%2?0x8b806b:0x6e6758,roughness:1}));
+  shelf.position.set(x+side*(j*.9),-.28+j*.13,z+(Math.random()-.5)*10);shelf.scale.set(1.5,.35,2.1);shelf.rotation.y=Math.random()*Math.PI;scene.add(shelf);
+ }
+}
+
 const wp=water.geometry.attributes.position;const baseY=[];for(let i=0;i<wp.count;i++)baseY.push(wp.getY(i));
 const banks=[];
 for(let z=-500;z<=500;z+=10){const x=riverX(z);banks.push({x,z});}
