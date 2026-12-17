@@ -164,7 +164,7 @@ for(let i=0;i<=riverSegments;i++){
 const riverGeo=new THREE.BufferGeometry();
 riverGeo.setAttribute("position",new THREE.Float32BufferAttribute(riverVerts,3));
 riverGeo.setIndex(riverIndices);riverGeo.computeVertexNormals();
-const waterMaterial=new THREE.MeshStandardMaterial({color:0x8fb8b5,roughness:.14,metalness:.02,transparent:true,opacity:.34,depthWrite:false,side:THREE.DoubleSide});
+const waterMaterial=new THREE.MeshStandardMaterial({color:0x75bce8,roughness:.12,metalness:.025,transparent:true,opacity:.43,depthWrite:false,side:THREE.DoubleSide});
 const water=new THREE.Mesh(riverGeo,waterMaterial);
 water.position.y=0;
 
@@ -175,7 +175,7 @@ const bedVerts=[],bedIndices=[];
 for(let i=0;i<=riverSegments;i++){
  const z=-520+(1040*i/riverSegments),x=riverX(z),dx=(riverX(z+2)-riverX(z-2))/4,n=Math.sqrt(1+dx*dx),nx=1/n,nz=-dx/n;
  const width=riverHalfWidth+Math.sin(z*.021)*2.8+Math.sin(z*.008)*3.6;
- for(const side of [-1,1])bedVerts.push(x+nx*width*side,-1.65,z+nz*width*side);
+ for(const side of [-1,1])bedVerts.push(x+nx*width*side,-2.55,z+nz*width*side);
  if(i<riverSegments){const a=i*2;bedIndices.push(a,a+2,a+1,a+1,a+2,a+3);}
 }
 const bedGeo=new THREE.BufferGeometry();bedGeo.setAttribute("position",new THREE.Float32BufferAttribute(bedVerts,3));bedGeo.setIndex(bedIndices);bedGeo.computeVertexNormals();
@@ -189,7 +189,7 @@ for(let i=0;i<520;i++){
  const z=-515+Math.random()*1030;
  const slope=(riverX(z+1)-riverX(z-1))/2,n=Math.sqrt(1+slope*slope);
  const lateral=(Math.random()-.5)*2*(riverHalfWidth-1);
- riverStoneDummy.position.set(riverX(z)+(lateral/n),-1.34+Math.random()*.035,z-lateral*slope/n);
+ riverStoneDummy.position.set(riverX(z)+(lateral/n),-2.22+Math.random()*.045,z-lateral*slope/n);
  const size=.28+Math.random()*1.5;
  riverStoneDummy.scale.set(size,size*(.38+Math.random()*.18),size*(.65+Math.random()*.4));
  riverStoneDummy.rotation.set(Math.random()*.22,Math.random()*Math.PI,Math.random()*.22);
@@ -202,11 +202,11 @@ riverStoneMeshes.forEach((mesh,i)=>{mesh.count=riverStoneCounts[i];mesh.instance
 const deepVerts=[],deepIndices=[];
 for(let i=0;i<=riverSegments;i++){
  const z=-520+1040*i/riverSegments,x=riverX(z),dx=(riverX(z+2)-riverX(z-2))/4,n=Math.sqrt(1+dx*dx),nx=1/n,nz=-dx/n;
- for(const side of [-1,1])deepVerts.push(x+nx*5.5*side,-1.49,z+nz*5.5*side);
+ for(const side of [-1,1])deepVerts.push(x+nx*5.5*side,-2.38,z+nz*5.5*side);
  if(i<riverSegments){const a=i*2;deepIndices.push(a,a+1,a+2,a+1,a+3,a+2);}
 }
 const deepGeo=new THREE.BufferGeometry();deepGeo.setAttribute("position",new THREE.Float32BufferAttribute(deepVerts,3));deepGeo.setIndex(deepIndices);deepGeo.computeVertexNormals();
-const deepChannel=new THREE.Mesh(deepGeo,new THREE.MeshStandardMaterial({color:0x344c49,roughness:1,transparent:true,opacity:.68,side:THREE.DoubleSide}));scene.add(deepChannel);
+const deepChannel=new THREE.Mesh(deepGeo,new THREE.MeshStandardMaterial({color:0x285a78,roughness:1,transparent:true,opacity:.48,side:THREE.DoubleSide}));scene.add(deepChannel);
 // Submerged gravel shoals alternate sides, leaving a deeper route to steer through.
 const shallowZones=[];
 const shoalMat=new THREE.MeshStandardMaterial({color:0x9a8d70,roughness:1,transparent:true,opacity:.82});
