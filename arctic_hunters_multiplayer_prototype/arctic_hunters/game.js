@@ -65,6 +65,50 @@ for(let i=0;i<13;i++){
 // Winding river ribbon: only the channel is water; the tundra stays dry.
 function riverX(z){return Math.sin(z*.006)*43+Math.sin(z*.015)*11;}
 const riverSegments=260,riverHalfWidth=20,riverVerts=[],riverIndices=[];
+
+// North-Alaska river valley ground cover: low tundra grass, sedges and willow scrub.
+// Instanced meshes keep the broad landscape detailed without creating thousands of draw calls.
+const grassBlade=new THREE.ConeGeometry(.13,1.05,3);
+grassBlade.translate(0,.48,0);
+const grassMaterials=[
+ new THREE.MeshStandardMaterial({color:0x77764a,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x8b8350,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x5e6841,roughness:1})
+];
+const grassInstances=grassMaterials.map(mat=>new THREE.InstancedMesh(grassBlade,mat,2600));
+grassInstances.forEach(mesh=>{mesh.receiveShadow=true;scene.add(mesh);});
+const shrubGeo=new THREE.IcosahedronGeometry(1,1);
+const shrubMats=[
+ new THREE.MeshStandardMaterial({color:0x596746,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x6e7044,roughness:1}),
+ new THREE.MeshStandardMaterial({color:0x887b4b,roughness:1})
+];
+const shrubInstances=shrubMats.map(mat=>new THREE.InstancedMesh(shrubGeo,mat,420));
+shrubInstances.forEach(mesh=>{mesh.receiveShadow=true;scene.add(mesh);});
+const dummy=new THREE.Object3D(),grassCounts=[0,0,0],shrubCounts=[0,0,0];
+for(let i=0;i<2600;i++){
+ const z=-510+Math.random()*1020;
+ const side=Math.random()<.5?-1:1;
+ const offset=riverHalfWidth+5+Math.random()*112;
+ const x=riverX(z)+side*offset+(Math.random()-.5)*12;
+ const y=-.64;
+ const scale=.35+Math.random()*1.0;
+ const type=Math.floor(Math.random()*3);
+ dummy.position.set(x,y,z);dummy.rotation.set((Math.random()-.5)*.16,Math.random()*Math.PI*2,(Math.random()-.5)*.16);
+ dummy.scale.set(scale*(.65+Math.random()*.5),scale,scale*(.65+Math.random()*.5));
+ dummy.updateMatrix();grassInstances[type].setMatrixAt(grassCounts[type]++,dummy.matrix);
+}
+grassInstances.forEach((mesh,i)=>{mesh.count=grassCounts[i];mesh.instanceMatrix.needsUpdate=true;});
+for(let i=0;i<420;i++){
+ const z=-510+Math.random()*1020,side=Math.random()<.5?-1:1;
+ const x=riverX(z)+side*(riverHalfWidth+9+Math.random()*105)+(Math.random()-.5)*14;
+ const type=Math.floor(Math.random()*3),scale=1.1+Math.random()*2.5;
+ dummy.position.set(x,-.48+scale*.12,z);dummy.rotation.set(0,Math.random()*Math.PI*2,0);
+ dummy.scale.set(scale*1.35,scale*.48,scale);dummy.updateMatrix();
+ shrubInstances[type].setMatrixAt(shrubCounts[type]++,dummy.matrix);
+}
+shrubInstances.forEach((mesh,i)=>{mesh.count=shrubCounts[i];mesh.instanceMatrix.needsUpdate=true;});
+
 for(let i=0;i<=riverSegments;i++){
  const z=-520+(1040*i/riverSegments),x=riverX(z);
  const dx=(riverX(z+2)-riverX(z-2))/4,norm=Math.sqrt(1+dx*dx),nx=1/norm,nz=-dx/norm;
