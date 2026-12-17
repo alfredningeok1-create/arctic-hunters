@@ -84,7 +84,7 @@ function makeAnimal(type,x,z){
   if(type==="MOOSE"){const snout=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),brown);snout.scale.set(1,.65,1.5);snout.position.set(0,1.93,-1.42);group.add(snout);}
   for(const side of [-1,1]){const beam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.06,.9,7),antler);beam.position.set(side*.34,2.48,-.98);beam.rotation.z=side*.48;group.add(beam);for(let j=0;j<3;j++){const tine=new THREE.Mesh(new THREE.CylinderGeometry(.018,.035,.38,6),antler);tine.position.set(side*(.48+j*.12),2.83+j*.06,-.98);tine.rotation.z=side*.22;group.add(tine);}}
  }else{const hump=new THREE.Mesh(new THREE.SphereGeometry(.5,12,10),brown);hump.scale.set(1,.75,1.2);hump.position.set(0,1.8,.25);group.add(hump);}
- group.position.set(x,-.65,z);group.userData={type,phase:Math.random()*6.28,speed:.4+Math.random()*.4,alive:true,homeX:x,homeZ:z};scene.add(group);return group;
+ group.position.set(x,-.65,z);group.userData={type,phase:Math.random()*6.28,speed:.4+Math.random()*.4,alive:true,hp:2+Math.floor(Math.random()*3),maxHp:0,homeX:x,homeZ:z};group.userData.maxHp=group.userData.hp;scene.add(group);return group;
 }
 const animals=[];
 for(let i=0;i<16;i++){const z=-410+i*52,x=riverX(z)+(Math.random()<.5?-1:1)*(55+Math.random()*90);animals.push(makeAnimal(i%5===0?"MOOSE":i%4===0?"GRIZZLY":"CARIBOU",x,z));}
@@ -98,7 +98,7 @@ function makeRain(){
 const rain=makeRain();
 const raycaster=new THREE.Raycaster();
 function toast(message){const el=document.querySelector("#notice");if(el)el.textContent=message;}
-function updateHud(){document.querySelector("#vesselName").textContent="ALUMINUM JET BOAT";document.querySelector("#conditions").textContent="FALL · OVERCAST";document.querySelector("#crew").textContent="SOLO EXPEDITION";document.querySelector("#weaponName").textContent=activeTool;document.querySelector("#objective").textContent="Explore the Chipp River";}
+function updateHud(){document.querySelector("#vesselName").textContent="ALUMINUM JET BOAT";document.querySelector("#conditions").textContent="FALL · OVERCAST";document.querySelector("#crew").textContent="SOLO EXPEDITION";document.querySelector("#weaponName").textContent=activeTool;document.querySelector("#objective").textContent="Travel the Chipp River and watch for wildlife";}
 
 // Pointer lock first-person view. Click once to capture mouse; click again to use tool.
 renderer.domElement.addEventListener("click",()=>{if(!locked){renderer.domElement.requestPointerLock?.();return;}if(activeTool==="RIFLE")fire();});
@@ -111,7 +111,7 @@ function fire(){
  const origin=camera.position.clone(),dir=new THREE.Vector3();camera.getWorldDirection(dir);raycaster.set(origin,dir);raycaster.far=180;
  const targets=[];animals.forEach(a=>{if(a.userData.alive) a.traverse(o=>{if(o.isMesh)targets.push(o);});});
  const hit=raycaster.intersectObjects(targets,false)[0];
- if(hit){const animal=hit.object.parent;let root=animal;while(root&&!root.userData.type)root=root.parent;if(root&&root.userData.alive){root.userData.alive=false;root.visible=false;toast(root.userData.type+" DOWN — ANIMAL HARVEST AVAILABLE");return;}}
+ if(hit){const animal=hit.object.parent;let root=animal;while(root&&!root.userData.type)root=root.parent;if(root&&root.userData.alive){root.userData.hp--;const left=root.userData.hp;if(left<=0){root.userData.alive=false;root.visible=false;toast(root.userData.type+" DOWN — HARVEST SITE MARKED");}else{toast(root.userData.type+" HIT — "+left+" SHOTS REMAINING");}return;}}
  toast("SHOT FIRED — TRACK THE ANIMAL");
 }
 
@@ -144,5 +144,5 @@ function animate(){
  }
  renderer.render(scene,camera);
 }
-updateHud();animate();
+updateHud();\nconst launchButton=document.querySelector("#launch");\nif(launchButton)launchButton.addEventListener("click",()=>{document.querySelector("#intro")?.classList.add("hidden");document.querySelector("#hud")?.classList.remove("hidden");toast("WELCOME TO THE CHIPP RIVER");renderer.domElement.requestPointerLock?.();});\nanimate();
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
