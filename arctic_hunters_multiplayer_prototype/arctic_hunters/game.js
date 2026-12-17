@@ -715,8 +715,11 @@ function animate(){
   if(reloadRemaining<=0){isReloading=false;rifleAmmo=rifleAmmoMax;toast("RIFLE RELOADED — 5 ROUNDS");}
   updateAmmoHud();
  }
+ // Keep the rifle rigidly planted in the player's view while the boat is moving.
+ // Only the deliberate aim-down-sights transition changes its position; no extra sway or lag.
  const rifleTarget=isAiming?new THREE.Vector3(.04,-.30,-.22):new THREE.Vector3(.42,-.43,-.28);
- rifleRig.position.lerp(rifleTarget,1-Math.exp(-dt*12));
+ rifleRig.position.copy(rifleTarget);
+ rifleRig.rotation.set(0,0,0);
  bankBumpCooldown=Math.max(0,bankBumpCooldown-dt);
  const w=water.geometry.attributes.position;
  for(let i=0;i<w.count;i++){const x=w.getX(i),z=w.getZ(i);w.setY(i,baseY[i]+Math.sin(x*.12+z*.035+time*1.3)*.028+Math.cos(z*.08-time*.8)*.018);}
