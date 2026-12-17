@@ -186,7 +186,7 @@ const INITIAL_SEAL_POPULATION=8;
 for(let i=0;i<INITIAL_SEAL_POPULATION;i++)spawnReplacementSeal();
 // Beluga pods: rounded white bodies, bulbous melons, small pectoral flippers and tail flukes.
 const localBelugas=[];
-function makeBeluga(x,z,id){
+function makeBeluga(x,z,id,size=1){
  const g=new THREE.Group();
  const white=new THREE.MeshStandardMaterial({color:0xe9e9df,roughness:.78});
  const pale=new THREE.MeshStandardMaterial({color:0xd5ddd8,roughness:.84});
@@ -217,14 +217,16 @@ function makeBeluga(x,z,id){
  const mistMat=new THREE.MeshBasicMaterial({color:0xf3fbff,transparent:true,opacity:0,depthWrite:false});
  for(let i=0;i<3;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.12+i*.025,10,8),mistMat);puff.position.set((i-1)*.12,.08+i*.055,0);puff.scale.set(1.4,.7,1);mist.add(puff);}
  mist.position.set(0,.82,1.55);g.add(mist);
- g.position.set(x,-2.05,z);
- g.userData={id,body,tailRoot,eyes,mist,mistMat,phase:Math.random()*Math.PI*2,speed:.85+Math.random()*.35,turn:Math.random()*6.28};
+ g.scale.setScalar(size);
+ g.position.set(x,-2.05*size,z);
+ g.userData={id,body,tailRoot,eyes,mist,mistMat,size,phase:Math.random()*Math.PI*2,speed:(.85+Math.random()*.35)*(size<.7?1.12:1),turn:Math.random()*6.28};
  scene.add(g);localBelugas.push(g);return g;
 }
 const belugaPodStarts=[[-12,-128],[-132,18],[18,132],[132,-18]];
 for(let pod=0;pod<4;pod++){
  const c=belugaPodStarts[pod];
- for(let j=0;j<3;j++)makeBeluga(c[0]+(j-1)*5,c[1]+(j%2?4:-4),"beluga-"+pod+"-"+j);
+ const podSizes=[1.08,.82,.58];
+ for(let j=0;j<3;j++)makeBeluga(c[0]+(j-1)*5,c[1]+(j%2?4:-4),"beluga-"+pod+"-"+j,podSizes[j]);
 }
 const localWalruses=[],walrusMeshes=new Map();
 function makeWalrus(x,z,id){
