@@ -2,34 +2,25 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ARCTIC HUNTERS — Expedition</title>
+<title>ALASKA RIVER RAT — CHIPP RIVER</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="game"></div>
-<div id="vignette"></div>
-<header><div class="brand">ARCTIC <span>HUNTERS</span></div><div class="topright"><span id="connection" class="pill">CONNECTING…</span><span class="pill">EXPEDITION · 01</span></div></header>
+<div id="game"></div><div id="vignette"></div>
+<header><div class="brand">ALASKA <span>RIVER RAT</span></div><div class="topright"><span class="pill">CHIPP RIVER · ALASKA</span><span class="pill">FALL EXPEDITION</span></div></header>
 <section id="intro" class="panel">
-  <div class="eyebrow">BERING SEA · ALASKA</div>
-  <h1>THE ICE<br><em>IS CALLING.</em></h1>
-  <p>Take the Lund fishing boat through broken pack ice and join a shared Arctic expedition.</p>
-  <label>CALLSIGN <input id="callsign" maxlength="18" value="Arctic Explorer"></label>
-  <div class="server-picker"><div class="picker-title">ACTIVE SERVERS · 15 PLAYER MAX</div><button type="button" id="createServer" class="server-create">+ START YOUR OWN SERVER</button><div id="serverList" class="server-list"><p class="lobby-empty">Looking for active servers…</p></div></div><div class="boat-picker"><div class="picker-title">CHOOSE YOUR CREW</div><div id="lobbyBoats" class="lobby-boats"><p class="lobby-empty">Connecting to expedition…</p></div></div>
-  <button id="launch">CHOOSE A SERVER <span>↗</span></button>
-  <small>Up to 15 players per server · First-person · Browser prototype</small>
+ <div class="eyebrow">NORTH SLOPE · ALASKA</div>
+ <h1>ALASKA<br><em>RIVER RAT.</em></h1>
+ <p>Run the winding Chipp River in your aluminum jet boat. Explore gravel bars and tundra banks while watching for caribou, moose, and grizzly bears.</p>
+ <div class="single-vessel"><span>YOUR RIVER BOAT</span><strong>ALUMINUM JET BOAT</strong><small>Shallow-water river setup · First-person view</small></div>
+ <button id="launch">START RIVER EXPEDITION <span>↗</span></button>
+ <small>Single-player prototype · W A S D to drive · Mouse to look</small>
 </section>
 <div id="hud" class="hidden">
-  <div class="stats"><div><small>VESSEL</small><b id="vesselName">LUND</b></div><div><small>CONDITIONS</small><b id="conditions">CLEAR · −8°C</b></div><div><small>CREW ONLINE</small><b id="crew">1 / 15</b></div></div>
-  <div class="reticle"><i></i><i></i></div>
-  <div id="weaponStatus">EQUIPPED: <b id="weaponName">RIFLE</b></div>
-  <div id="belugaTrack" class="hidden"><div class="beluga-track-head"><b id="belugaTrackName">BELUGA TRACK</b><span id="belugaTrackText">0 M · TRACK 0%</span></div><div class="beluga-track-bar"><i id="belugaTrackFill"></i></div><small>NON-INVASIVE WILDLIFE TRACKING · PRESS B TO SCAN</small></div>
-  <div id="sealHealth" class="hidden" data-state="hit"><div class="seal-health-head"><b id="sealHealthName">BEARDED SEAL</b><span id="sealHealthText">2 / 2 HITS REMAINING</span></div><div class="seal-health-track"><i id="sealHealthFill"></i></div><small>BODY: 2 HITS · HEAD: 1 HIT</small></div>
-  <div id="scopeOverlay"><div class="scope-ring"><b>+</b></div><span>SNIPER SCOPE · RMB TO AIM</span></div>
-  <div class="bottom">
-    <div class="objective"><small>EXPEDITION OBJECTIVE</small><b id="objective">Locate Arctic wildlife</b><span id="notice">Keep a respectful distance from wildlife.</span></div>
-    <div class="controls"><kbd>W A S D</kbd> DRIVE <kbd>1</kbd> RIFLE <kbd>2</kbd> HARPOON <kbd>G</kbd> THROW <kbd>R</kbd> TOW TO ICE <kbd>H</kbd> HARVEST <kbd>T</kbd> WEATHER <kbd>MOUSE</kbd> LOOK <kbd>RMB</kbd> AIM <kbd>CLICK</kbd> FIRE</div>
-  </div>
-  <div id="toast"></div>
+ <div class="stats"><div><small>VESSEL</small><b id="vesselName">ALUMINUM JET BOAT</b></div><div><small>CONDITIONS</small><b id="conditions">FALL · OVERCAST</b></div><div><small>EXPEDITION</small><b id="crew">SOLO</b></div></div>
+ <div class="reticle"><i></i><i></i></div><div id="weaponStatus">EQUIPPED: <b id="weaponName">RIFLE</b></div>
+ <div class="bottom"><div class="objective"><small>RIVER EXPEDITION</small><b id="objective">Explore the Chipp River</b><span id="notice">Watch the banks for wildlife.</span></div>
+ <div class="controls"><kbd>W A S D</kbd> DRIVE / WALK <kbd>E</kbd> BOAT / FOOT <kbd>1</kbd> RIFLE <kbd>2</kbd> BINOCULARS <kbd>MOUSE</kbd> LOOK <kbd>CLICK</kbd> FIRE</div></div>
 </div>
 <script type="module" src="game.js"></script>
 </body></html>
