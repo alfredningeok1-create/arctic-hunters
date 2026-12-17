@@ -311,8 +311,8 @@ function makeJetBoat(){
  column.position.set(helmX,1.22,1.34);column.rotation.x=Math.PI/2-.48;g.add(column);
  const wheel=new THREE.Group();wheel.position.set(helmX,1.38,1.18);wheel.rotation.x=.42;g.add(wheel);
  const rim=new THREE.Mesh(new THREE.TorusGeometry(.29,.032,10,36),rubber);wheel.add(rim);
- const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.075,20),motorAccent);
- hub.rotation.x=Math.PI/2;wheel.add(hub);
+ const wheelHub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.075,20),motorAccent);
+ hub.rotation.x=Math.PI/2;wheel.add(wheelHub);
  for(let i=0;i<3;i++){
   const spoke=new THREE.Mesh(new THREE.BoxGeometry(.035,.255,.045),motorAccent);
   spoke.position.y=.125;spoke.rotation.z=i*Math.PI*2/3;wheel.add(spoke);
