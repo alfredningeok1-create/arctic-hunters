@@ -492,7 +492,7 @@ function animate(){
   }else{boat.position.x=nextX;boat.position.z=nextZ;}
   boat.position.y=-.045+Math.sin(time*1.7)*.025;
   // First-person view is seated at the helm, on the same side as the console and wheel.
-  const helmOffset=new THREE.Vector3(-.62,1.48,2.72).applyAxisAngle(new THREE.Vector3(0,1,0),heading);
+  const helmOffset=new THREE.Vector3(-.62,1.28,3.18).applyAxisAngle(new THREE.Vector3(0,1,0),heading);
   const target=new THREE.Vector3(boat.position.x+helmOffset.x,boat.position.y+helmOffset.y,boat.position.z+helmOffset.z);
   camera.position.lerp(target,1-Math.exp(-dt*8));
   camera.rotation.order="YXZ";camera.rotation.y=heading+mouseYaw;camera.rotation.x=mousePitch;
