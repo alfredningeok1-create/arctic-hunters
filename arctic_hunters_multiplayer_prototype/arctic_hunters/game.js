@@ -214,16 +214,37 @@ for(let i=0;i<34;i++){
 // Aluminum river jet boat with bench seats, console, windshield and jet unit.
 function makeJetBoat(){
  const g=new THREE.Group();
- const hull=new THREE.Mesh(new THREE.BoxGeometry(2.65,.55,6.2),mats.aluminum);hull.position.y=.08;g.add(hull);
- const bow=new THREE.Mesh(new THREE.ConeGeometry(1.32,1.8,4),mats.aluminum);bow.rotation.x=Math.PI/2;bow.position.set(0,.08,-3.1);bow.scale.set(1,.62,1);g.add(bow);
- const floor=new THREE.Mesh(new THREE.BoxGeometry(2.25,.12,5.6),mats.dark);floor.position.set(0,.4,0);g.add(floor);
- for(const side of [-1,1]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.12,.36,5.8),mats.aluminum);rail.position.set(side*1.2,.52,0);g.add(rail);}
- for(const z of [-1.65,.15,1.8]){const seat=new THREE.Mesh(new THREE.BoxGeometry(2.1,.2,.48),mats.orange);seat.position.set(0,.7,z);g.add(seat);}
- const console=new THREE.Mesh(new THREE.BoxGeometry(.8,.85,.45),mats.dark);console.position.set(0,.88,-2.05);g.add(console);
- const screen=new THREE.Mesh(new THREE.BoxGeometry(.48,.28,.025),new THREE.MeshStandardMaterial({color:0x152d32,emissive:0x163b42}));screen.position.set(0,1.38,-1.81);g.add(screen);
- const windshield=new THREE.Mesh(new THREE.BoxGeometry(1.65,.58,.045),new THREE.MeshStandardMaterial({color:0x8aaeb0,transparent:true,opacity:.5,roughness:.15}));windshield.position.set(0,1.42,-2.12);g.add(windshield);
- const motor=new THREE.Mesh(new THREE.BoxGeometry(.62,.72,.58),mats.dark);motor.position.set(0,.65,3.2);g.add(motor);
- const jet=new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,.85,16),mats.aluminum);jet.rotation.x=Math.PI/2;jet.position.set(0,.12,3.45);g.add(jet);
+ const hullMat=new THREE.MeshStandardMaterial({color:0x9babb0,metalness:.72,roughness:.36});
+ const innerMat=new THREE.MeshStandardMaterial({color:0x59666a,metalness:.45,roughness:.55});
+ const rubber=new THREE.MeshStandardMaterial({color:0x20272a,roughness:.82});
+ const blue=new THREE.MeshStandardMaterial({color:0x123f83,metalness:.38,roughness:.28});
+ const white=new THREE.MeshStandardMaterial({color:0xe6e8e4,metalness:.25,roughness:.34});
+ const bottom=new THREE.Mesh(new THREE.BoxGeometry(2.45,.16,6.25),hullMat);bottom.position.set(0,-.05,0);g.add(bottom);
+ const bowPlate=new THREE.Mesh(new THREE.ConeGeometry(1.23,1.65,4),hullMat);bowPlate.rotation.x=Math.PI/2;bowPlate.position.set(0,-.045,-3.72);bowPlate.scale.set(1,.13,1);g.add(bowPlate);
+ for(const side of [-1,1]){
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(.11,.52,5.75),hullMat);panel.position.set(side*1.2,.19,.02);g.add(panel);
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(.18,.09,5.9),innerMat);rail.position.set(side*1.2,.49,-.02);g.add(rail);
+  for(let i=0;i<9;i++){const rib=new THREE.Mesh(new THREE.BoxGeometry(.055,.035,.12),innerMat);rib.position.set(side*1.13,.43,-2.35+i*.58);g.add(rib);}
+ }
+ const transom=new THREE.Mesh(new THREE.BoxGeometry(2.4,.62,.16),hullMat);transom.position.set(0,.18,3.05);g.add(transom);
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(2.16,.08,5.65),innerMat);floor.position.set(0,.045,-.02);g.add(floor);
+ for(const z of [-1.45,.35,2.0]){
+  const bench=new THREE.Mesh(new THREE.BoxGeometry(2.05,.13,.42),hullMat);bench.position.set(0,.43,z);g.add(bench);
+  const cushion=new THREE.Mesh(new THREE.BoxGeometry(1.86,.09,.34),rubber);cushion.position.set(0,.54,z);g.add(cushion);
+ }
+ const console=new THREE.Mesh(new THREE.BoxGeometry(.42,.55,.38),innerMat);console.position.set(-.68,.42,-2.1);g.add(console);
+ const tiller=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.72,10),rubber);tiller.rotation.z=Math.PI/2;tiller.position.set(-.2,.84,-2.05);g.add(tiller);
+ const mount=new THREE.Mesh(new THREE.BoxGeometry(.62,.3,.22),rubber);mount.position.set(0,.48,3.17);g.add(mount);
+ const engine=new THREE.Group();engine.position.set(0,.72,3.28);g.add(engine);
+ const cowling=new THREE.Mesh(new THREE.BoxGeometry(.72,.82,.62),blue);cowling.position.y=.48;engine.add(cowling);
+ const top=new THREE.Mesh(new THREE.SphereGeometry(.37,16,10),blue);top.scale.set(1,.48,.86);top.position.set(0,.87,0);engine.add(top);
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(.735,.09,.635),white);stripe.position.set(0,.44,0);engine.add(stripe);
+ const shaft=new THREE.Mesh(new THREE.BoxGeometry(.16,.82,.2),innerMat);shaft.position.set(0,-.25,.02);engine.add(shaft);
+ const lower=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.38,4,8),hullMat);lower.position.set(0,-.69,.02);engine.add(lower);
+ const skeg=new THREE.Mesh(new THREE.BoxGeometry(.08,.38,.25),hullMat);skeg.position.set(0,-.91,-.08);engine.add(skeg);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.22,12),innerMat);hub.rotation.x=Math.PI/2;hub.position.set(0,-.79,.23);engine.add(hub);
+ for(let i=0;i<3;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.055,.42,.09),hullMat);blade.position.set(0,-.79,.23);blade.rotation.z=i*Math.PI*2/3;engine.add(blade);}
+ const bowRub=new THREE.Mesh(new THREE.BoxGeometry(1.95,.08,.12),rubber);bowRub.position.set(0,.48,-2.86);g.add(bowRub);
  return g;
 }
 const boat=makeJetBoat();boat.position.set(riverX(0),-.045,0);scene.add(boat);
@@ -325,7 +346,7 @@ function makeRain(){
 const rain=makeRain();
 const raycaster=new THREE.Raycaster();
 function toast(message){const el=document.querySelector("#notice");if(el)el.textContent=message;}
-function updateHud(){document.querySelector("#vesselName").textContent="ALUMINUM JET BOAT";document.querySelector("#conditions").textContent="FALL · OVERCAST";document.querySelector("#crew").textContent="SOLO EXPEDITION";document.querySelector("#weaponName").textContent=activeTool;document.querySelector("#objective").textContent="Travel the Chipp River and watch for wildlife";}
+function updateHud(){document.querySelector("#vesselName").textContent="SEAARK FLAT-BOTTOM BOAT";document.querySelector("#conditions").textContent="FALL · OVERCAST";document.querySelector("#crew").textContent="SOLO EXPEDITION";document.querySelector("#weaponName").textContent=activeTool;document.querySelector("#objective").textContent="Travel the Chipp River and watch for wildlife";}
 
 // Pointer lock first-person view. Click once to capture mouse; click again to use tool.
 renderer.domElement.addEventListener("click",()=>{if(!locked){renderer.domElement.requestPointerLock?.();return;}if(activeTool==="RIFLE")fire();});
