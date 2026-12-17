@@ -5,6 +5,7 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9aaeb0);
 scene.fog=new THREE.FogExp2(0x9aaeb0,0.0032);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,1200);
+scene.add(camera); // Required so camera-mounted first-person equipment is rendered.
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -479,7 +480,7 @@ const keys={};
  const scopeLensMat=new THREE.MeshBasicMaterial({color:0x263d43});
  riflePart(new THREE.CircleGeometry(.047,20),scopeLensMat,[.37,-.105,-.535]);
  const scopeFront=riflePart;
- rifleRig.position.set(.02,-.015,0);
+ rifleRig.position.set(.30,-.29,-.48);
  rifleRig.visible=true;
 
 // Procedural Yamaha-style jet-outboard audio. Audio starts on the first user key press.
