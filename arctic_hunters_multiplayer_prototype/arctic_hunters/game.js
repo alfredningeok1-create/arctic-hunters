@@ -28,7 +28,9 @@ ground.receiveShadow=true;scene.add(ground);
 // Broad North Slope river bluffs: irregular tundra terraces rising above the floodplain.
 const bluffMat=new THREE.MeshStandardMaterial({color:0x77775a,roughness:1,vertexColors:true});
 const bluffTopMat=new THREE.MeshStandardMaterial({color:0x62694e,roughness:1});
+const landObstacles=[];
 function makeBluff(cx,cz,rx,rz,height,seed){
+ landObstacles.push({x:cx,z:cz,rx:rx*.78,rz:rz*.78});
  const rings=9,steps=32,verts=[],colors=[],indices=[];
  const rand=(a,b)=>Math.sin(a*12.9898+b*78.233+seed*37.719)*.5+.5;
  for(let ring=0;ring<=rings;ring++){
@@ -86,6 +88,7 @@ const shrubMats=[
 const shrubInstances=shrubMats.map(mat=>new THREE.InstancedMesh(shrubGeo,mat,420));
 shrubInstances.forEach(mesh=>{mesh.receiveShadow=true;scene.add(mesh);});
 const dummy=new THREE.Object3D(),grassCounts=[0,0,0],shrubCounts=[0,0,0];
+
 for(let i=0;i<2600;i++){
  const z=-510+Math.random()*1020;
  const side=Math.random()<.5?-1:1;
@@ -103,6 +106,7 @@ for(let i=0;i<420;i++){
  const z=-510+Math.random()*1020,side=Math.random()<.5?-1:1;
  const x=riverX(z)+side*(riverHalfWidth+9+Math.random()*105)+(Math.random()-.5)*14;
  const type=Math.floor(Math.random()*3),scale=1.1+Math.random()*2.5;
+ landObstacles.push({x,z,rx:scale*1.15,rz:scale*.9});
  dummy.position.set(x,-.48+scale*.12,z);dummy.rotation.set(0,Math.random()*Math.PI*2,0);
  dummy.scale.set(scale*1.35,scale*.48,scale);dummy.updateMatrix();
  shrubInstances[type].setMatrixAt(shrubCounts[type]++,dummy.matrix);
@@ -596,8 +600,33 @@ function animate(){
   camera.rotation.order="YXZ";camera.rotation.y=heading+mouseYaw;camera.rotation.x=mousePitch;
  }else{
   const forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0),speed=5.5;
-  player.x+= (Math.sin(mouseYaw)*forward+Math.cos(mouseYaw)*side)*speed*dt;
-  player.z+= (-Math.cos(mouseYaw)*forward+Math.sin(mouseYaw)*side)*speed*dt;
+  const moveX=(Math.sin(mouseYaw)*forward+Math.cos(mouseYaw)*side)*speed*dt;
+  const moveZ=(-Math.cos(mouseYaw)*forward+Math.sin(mouseYaw)*side)*speed*dt;
+  const nextPlayerX=player.x+moveX,nextPlayerZ=player.z+moveZ;
+  // Solid collision around raised tundra bluffs and the large willow/shrub clumps.
+  let blocked=false;
+  for(const obstacle of landObstacles){
+   const dx=nextPlayerX-obstacle.x,dz=nextPlayerZ-obstacle.z;
+   if((dx*dx)/(obstacle.rx*obstacle.rx)+(dz*dz)/(obstacle.rz*obstacle.rz)<1.0){blocked=true;break;}
+  }
+  // The exposed cut-bank edge is solid; keep the player on the walkable floodplain.
+  const bankSlope=(riverX(nextPlayerZ+2)-riverX(nextPlayerZ-2))/4;
+  const across=Math.abs(nextPlayerX-riverX(nextPlayerZ))/Math.sqrt(1+bankSlope*bankSlope);
+  const bankLimit=riverHalfWidth+Math.sin(nextPlayerZ*.021)*2.8+Math.sin(nextPlayerZ*.008)*3.6+4;
+  if(!blocked&&across<bankLimit){blocked=true;}
+  if(!blocked){player.x=nextPlayerX;player.z=nextPlayerZ;}
+  else{
+   // Allow movement parallel to an obstacle or bank instead of freezing the player.
+   const slideX=player.x+moveX,slideZ=player.z;
+   const slideAcross=Math.abs(slideX-riverX(slideZ));
+   const slideBlocked=landObstacles.some(o=>((slideX-o.x)**2)/(o.rx*o.rx)+((slideZ-o.z)**2)/(o.rz*o.rz)<1);
+   if(!slideBlocked&&slideAcross>bankLimit)player.x=slideX;
+   else{
+    const sideX=player.x,sideZ=player.z+moveZ;
+    const sideBlocked=landObstacles.some(o=>((sideX-o.x)**2)/(o.rx*o.rx)+((sideZ-o.z)**2)/(o.rz*o.rz)<1);
+    if(!sideBlocked)player.z=sideZ;
+   }
+  }
   camera.position.set(player.x,player.y,player.z);camera.rotation.order="YXZ";camera.rotation.y=mouseYaw;camera.rotation.x=mousePitch;
  }
  renderer.render(scene,camera);
