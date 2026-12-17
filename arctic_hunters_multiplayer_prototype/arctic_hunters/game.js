@@ -660,6 +660,25 @@ function fire(){
  if(hit){let root=hit.object;while(root&&!root.userData.type)root=root.parent;if(root&&root.userData.alive){root.userData.hp--;const left=root.userData.hp;if(left<=0){root.userData.alive=false;root.visible=false;toast(root.userData.type+" DOWN — HARVEST SITE MARKED");}else toast(root.userData.type+" HIT — "+left+" SHOTS REMAINING");return;}}
  toast("SHOT FIRED — TRACK THE ANIMAL");
 }
+
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.04),time=clock.elapsedTime;
+ shotCooldown=Math.max(0,shotCooldown-dt);
+ if(isReloading){
+  reloadRemaining=Math.max(0,reloadRemaining-dt);
+  if(reloadRemaining<=0){isReloading=false;rifleAmmo=rifleAmmoMax;toast("RIFLE RELOADED — 5 ROUNDS");}
+  updateAmmoHud();
+ }
+ const rifleTarget=isAiming?new THREE.Vector3(.04,-.30,-.22):new THREE.Vector3(.42,-.43,-.28);
+ rifleRig.position.lerp(rifleTarget,1-Math.exp(-dt*12));
+ bankBumpCooldown=Math.max(0,bankBumpCooldown-dt);
+ const w=water.geometry.attributes.position;
+ for(let i=0;i<w.count;i++){const x=w.getX(i),z=w.getZ(i);w.setY(i,baseY[i]+Math.sin(x*.12+z*.035+time*1.3)*.028+Math.cos(z*.08-time*.8)*.018);}
+ w.needsUpdate=true;water.geometry.computeVertexNormals();
+ const rainPos=rain.geometry.attributes.position;
+ for(let i=0;i<rainPos.count;i++){let y=rainPos.getY(i)-dt*25;if(y<0)y=55+Math.random()*10;rainPos.setY(i,y);}
  if(boatMode){
   const throttle=anchorDropped?0:(keys.KeyW?1:0)-(keys.KeyS?1:0),steer=anchorDropped?0:(keys.KeyA?1:0)-(keys.KeyD?1:0);
   boatSpeed=anchorDropped?0:THREE.MathUtils.clamp(boatSpeed+throttle*dt*6.0,-4.5,15.65);if(!anchorDropped)boatSpeed*=Math.pow(.992,dt*60);if(anchorDropped&&anchorPosition){boat.position.x=anchorPosition.x;boat.position.z=anchorPosition.z;}
