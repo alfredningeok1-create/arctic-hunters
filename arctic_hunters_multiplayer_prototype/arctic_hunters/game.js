@@ -58,8 +58,12 @@ function makeBluff(cx,cz,rx,rz,height,seed){
 for(let i=0;i<13;i++){
  const z=-455+i*76+(Math.random()-.5)*30;
  for(const side of [-1,1]){
-  const offset=72+Math.random()*45;
-  makeBluff(riverX(z)+side*offset,z+(Math.random()-.5)*28,48+Math.random()*34,58+Math.random()*28,5+Math.random()*9,i*2+(side>0?1:0));
+  // Leave the launch/landing reach open: the first beaches must not sit inside a bluff.
+  const nearLanding=Math.abs(z)<175;
+  const offset=nearLanding?148+Math.random()*28:92+Math.random()*48;
+  const rx=nearLanding?34+Math.random()*12:48+Math.random()*34;
+  const rz=nearLanding?38+Math.random()*14:58+Math.random()*28;
+  makeBluff(riverX(z)+side*offset,z+(Math.random()-.5)*28,rx,rz,nearLanding?3.5+Math.random()*2.5:5+Math.random()*9,i*2+(side>0?1:0));
  }
 }
 
@@ -85,6 +89,23 @@ function makeLandingBeach(side){
  const mesh=new THREE.Mesh(geo,beachMat);mesh.material=beachMat;mesh.receiveShadow=true;mesh.userData.walkableLanding=true;scene.add(mesh);
 }
 makeLandingBeach(-1);makeLandingBeach(1);
+
+// Scatter natural gravel and low tundra tufts over the launch beaches so they are not featureless slabs.
+const beachPebbleGeo=new THREE.DodecahedronGeometry(.22,0);
+const beachPebbleMats=[0x827a68,0xaaa087,0x6e6a5d].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
+const beachPebbles=beachPebbleMats.map(mat=>new THREE.InstancedMesh(beachPebbleGeo,mat,380));
+const pebbleCounts=[0,0,0],pebbleDummy=new THREE.Object3D();
+for(let i=0;i<380;i++){
+ const z=-100+Math.random()*200,side=Math.random()<.5?-1:1;
+ const across=26+Math.random()*30,dx=(riverX(z+1)-riverX(z-1))/2,n=Math.sqrt(1+dx*dx);
+ const x=riverX(z)+side*(across/n),zz=z-side*(dx/n)*across;
+ const type=Math.floor(Math.random()*3),scale=.35+Math.random()*1.15;
+ pebbleDummy.position.set(x,-.27+scale*.035,zz);pebbleDummy.rotation.set(Math.random()*.3,Math.random()*Math.PI,Math.random()*.3);
+ pebbleDummy.scale.set(scale,scale*.38,scale*.8);pebbleDummy.updateMatrix();
+ beachPebbles[type].setMatrixAt(pebbleCounts[type]++,pebbleDummy.matrix);
+}
+beachPebbles.forEach((mesh,i)=>{mesh.count=pebbleCounts[i];mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;scene.add(mesh);});
+
 
 
 // North-Alaska river valley ground cover: low tundra grass, sedges and willow scrub.
