@@ -290,28 +290,9 @@ addBraidedChannel(-360,-90,-1,48,3.8);
 addBraidedChannel(45,320,1,55,4.5);
 addBraidedChannel(-35,185,-1,73,2.8);
 
-// Tall, broken silt bluffs on the outside of the bends, with visible sediment bands.
-for(const side of [1]){
- for(let z=-390;z<430;z+=34){
-  const x=riverX(z)+side*(57+Math.sin(z*.018)*7),base=-.55;
-  const height=8+Math.max(0,Math.sin(z*.031))*8+Math.random()*3;
-  const length=25+Math.random()*18;
-  const verts=[],colors=[],idx=[];
-  const bands=5;
-  for(let j=0;j<=bands;j++){
-   const y=base+height*j/bands;
-   const scallop=Math.sin(z*.11+j*1.7)*1.8;
-   verts.push(x+scallop,y,z-length*.5,x+scallop+1.2,y,z+length*.5);
-   const c=j%2?[.43,.39,.31]:[.57,.51,.41];colors.push(...c,...c);
-   if(j<bands){const a=j*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
-  }
-  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));geo.setIndex(idx);geo.computeVertexNormals();
-  const face=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:THREE.DoubleSide}));
-  face.castShadow=true;face.receiveShadow=true;scene.add(face);
-  const cap=new THREE.Mesh(new THREE.BoxGeometry(22,1.1,length+4),new THREE.MeshStandardMaterial({color:0x626b50,roughness:1}));
-  cap.position.set(x+5,base+height+.35,z);cap.rotation.y=Math.sin(z*.02)*.08;scene.add(cap);
- }
-}
+// Keep the near riverbanks low and open at player height.
+// The oversized pale wall faces and green box-like tops have been removed;
+// natural low gravel banks and the more distant rounded bluffs remain.
 
 // Distant forested foothills and a layered mountain skyline like the reference landscape.
 for(let i=0;i<34;i++){
