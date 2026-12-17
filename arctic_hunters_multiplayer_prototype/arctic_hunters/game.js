@@ -291,12 +291,13 @@ function makeJetBoat(){
   const cushion=new THREE.Mesh(new THREE.BoxGeometry(2.4,.1,.39),seatMat);cushion.position.set(0,.46,z);g.add(cushion);
  }
  // Open stern tiller station: console and steering wheel removed.
- const tillerSeat=new THREE.Mesh(new THREE.BoxGeometry(.9,.16,.62),seatMat);
- tillerSeat.position.set(0,.62,2.72);g.add(tillerSeat);
- const tillerSeatBack=new THREE.Mesh(new THREE.BoxGeometry(.9,.48,.13),seatMat);
- tillerSeatBack.position.set(0,.91,3.02);g.add(tillerSeatBack);
+ // Operator seat sits to port of the tiller, close enough to reach the grip.
+ const tillerSeat=new THREE.Mesh(new THREE.BoxGeometry(.78,.16,.66),seatMat);
+ tillerSeat.position.set(-.62,.62,2.78);g.add(tillerSeat);
+ const tillerSeatBack=new THREE.Mesh(new THREE.BoxGeometry(.78,.48,.13),seatMat);
+ tillerSeatBack.position.set(-.62,.91,3.08);g.add(tillerSeatBack);
  const seatBase=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,.42,12),motorAccent);
- seatBase.position.set(0,.39,2.72);g.add(seatBase);
+ seatBase.position.set(-.62,.39,2.78);g.add(seatBase);
  // Yamaha-style outboard in dark graphite and silver to match the bronze hull colors.
  const mount=new THREE.Mesh(new THREE.BoxGeometry(.78,.28,.24),rubber);mount.position.set(0,.5,4.26);g.add(mount);
  const engine=new THREE.Group();engine.position.set(0,.68,4.34);g.add(engine);
@@ -488,7 +489,7 @@ function animate(){
   }else{boat.position.x=nextX;boat.position.z=nextZ;}
   boat.position.y=-.045+Math.sin(time*1.7)*.025;
   // First-person view is seated at the helm, on the same side as the console and wheel.
-  const helmOffset=new THREE.Vector3(0,1.58,2.45).applyAxisAngle(new THREE.Vector3(0,1,0),heading);
+  const helmOffset=new THREE.Vector3(-.62,1.48,2.72).applyAxisAngle(new THREE.Vector3(0,1,0),heading);
   const target=new THREE.Vector3(boat.position.x+helmOffset.x,boat.position.y+helmOffset.y,boat.position.z+helmOffset.z);
   camera.position.lerp(target,1-Math.exp(-dt*8));
   camera.rotation.order="YXZ";camera.rotation.y=heading+mouseYaw;camera.rotation.x=mousePitch;
