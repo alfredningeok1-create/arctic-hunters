@@ -214,40 +214,103 @@ for(let i=0;i<34;i++){
 // Aluminum river jet boat with bench seats, console, windshield and jet unit.
 function makeJetBoat(){
  const g=new THREE.Group();
- const hullMat=new THREE.MeshStandardMaterial({color:0x9babb0,metalness:.72,roughness:.36});
- const innerMat=new THREE.MeshStandardMaterial({color:0x59666a,metalness:.45,roughness:.55});
- const rubber=new THREE.MeshStandardMaterial({color:0x20272a,roughness:.82});
- const blue=new THREE.MeshStandardMaterial({color:0x123f83,metalness:.38,roughness:.28});
- const white=new THREE.MeshStandardMaterial({color:0xe6e8e4,metalness:.25,roughness:.34});
- const bottom=new THREE.Mesh(new THREE.BoxGeometry(3.05,.18,8.15),hullMat);bottom.position.set(0,-.05,0);g.add(bottom);
- const bowPlate=new THREE.Mesh(new THREE.ConeGeometry(1.53,2.1,4),hullMat);bowPlate.rotation.x=Math.PI/2;bowPlate.position.set(0,-.045,-4.85);bowPlate.scale.set(1,.13,1);g.add(bowPlate);
+ // Bronze/taupe SeaArk-style hull with a dark gunwale and light pinstripe.
+ const hullMat=new THREE.MeshStandardMaterial({color:0x81705b,metalness:.38,roughness:.56,side:THREE.DoubleSide});
+ const insideMat=new THREE.MeshStandardMaterial({color:0x8b8a80,metalness:.22,roughness:.72,side:THREE.DoubleSide});
+ const deckMat=new THREE.MeshStandardMaterial({color:0xa99b83,metalness:.26,roughness:.6,side:THREE.DoubleSide});
+ const gunwaleMat=new THREE.MeshStandardMaterial({color:0x252827,metalness:.38,roughness:.48});
+ const trimMat=new THREE.MeshStandardMaterial({color:0xd0c5ae,metalness:.4,roughness:.4});
+ const seatMat=new THREE.MeshStandardMaterial({color:0x6d6b62,roughness:.78});
+ const motorMat=new THREE.MeshStandardMaterial({color:0x252a2c,metalness:.48,roughness:.38});
+ const motorAccent=new THREE.MeshStandardMaterial({color:0xc4c6c2,metalness:.65,roughness:.3});
+ const rubber=new THREE.MeshStandardMaterial({color:0x202322,roughness:.82});
+ // Stations run from the broad angular bow (negative Z) to the square stern.
+ const stations=[
+  {z:-4.65,bw:.34,tw:.78,by:.02,ty:.72},
+  {z:-3.95,bw:.88,tw:1.28,by:-.12,ty:.62},
+  {z:-3.05,bw:1.31,tw:1.51,by:-.24,ty:.56},
+  {z:-1.8,bw:1.43,tw:1.55,by:-.29,ty:.53},
+  {z:2.9,bw:1.43,tw:1.55,by:-.29,ty:.53},
+  {z:4.25,bw:1.36,tw:1.51,by:-.19,ty:.59}
+ ];
+ // Flat-bottom hull plate.
+ {
+  const v=[],idx=[];
+  for(const p of stations)v.push(-p.bw,p.by,p.z,p.bw,p.by,p.z);
+  for(let i=0;i<stations.length-1;i++){const n=i*2;idx.push(n,n+2,n+1,n+1,n+2,n+3);}
+  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(v,3));geo.setIndex(idx);geo.computeVertexNormals();
+  const bottom=new THREE.Mesh(geo,hullMat);bottom.receiveShadow=true;bottom.castShadow=true;g.add(bottom);
+ }
+ // Long sloping side sheets: the bow rises and narrows into a broad angular nose.
  for(const side of [-1,1]){
-  const panel=new THREE.Mesh(new THREE.BoxGeometry(.12,.62,7.55),hullMat);panel.position.set(side*1.5,.19,.02);g.add(panel);
-  const rail=new THREE.Mesh(new THREE.BoxGeometry(.2,.1,7.7),innerMat);rail.position.set(side*1.5,.49,-.02);g.add(rail);
-  for(let i=0;i<9;i++){const rib=new THREE.Mesh(new THREE.BoxGeometry(.055,.035,.12),innerMat);rib.position.set(side*1.43,.43,-2.35+i*.58);g.add(rib);}
+  const v=[],idx=[];
+  for(const p of stations)v.push(side*p.bw,p.by,p.z,side*p.tw,p.ty,p.z);
+  for(let i=0;i<stations.length-1;i++){
+   const n=i*2;idx.push(n,n+1,n+2,n+1,n+3,n+2);
+  }
+  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(v,3));geo.setIndex(idx);geo.computeVertexNormals();
+  const panel=new THREE.Mesh(geo,hullMat);panel.castShadow=true;panel.receiveShadow=true;g.add(panel);
+  // Heavy dark top cap and thin pale hull pinstripe.
+  const railPoints=stations.map(p=>new THREE.Vector3(side*p.tw,p.ty+.045,p.z));
+  const railCurve=new THREE.CatmullRomCurve3(railPoints);
+  const rail=new THREE.Mesh(new THREE.TubeGeometry(railCurve,50,.075,8,false),gunwaleMat);rail.castShadow=true;g.add(rail);
+  const stripePoints=stations.map(p=>new THREE.Vector3(side*(p.bw+(p.tw-p.bw)*.48),p.by+(p.ty-p.by)*.34,p.z));
+  const stripeCurve=new THREE.CatmullRomCurve3(stripePoints);
+  const stripe=new THREE.Mesh(new THREE.TubeGeometry(stripeCurve,50,.027,6,false),trimMat);g.add(stripe);
  }
- const transom=new THREE.Mesh(new THREE.BoxGeometry(3.0,.72,.18),hullMat);transom.position.set(0,.2,4.05);g.add(transom);
- const floor=new THREE.Mesh(new THREE.BoxGeometry(2.72,.09,7.45),innerMat);floor.position.set(0,.045,-.02);g.add(floor);
- for(const z of [-2.0,.25,2.45]){
-  const bench=new THREE.Mesh(new THREE.BoxGeometry(2.65,.15,.5),hullMat);bench.position.set(0,.43,z);g.add(bench);
-  const cushion=new THREE.Mesh(new THREE.BoxGeometry(2.42,.1,.4),rubber);cushion.position.set(0,.54,z);g.add(cushion);
+ // Close the transom and raked bow face with solid aluminum panels.
+ function endCap(z,bw,tw,by,ty){
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute([-bw,by,z,bw,by,z,-tw,ty,z,tw,ty,z],3));
+  geo.setIndex([0,1,2,1,3,2]);geo.computeVertexNormals();
+  const cap=new THREE.Mesh(geo,hullMat);cap.castShadow=true;g.add(cap);
  }
- const console=new THREE.Mesh(new THREE.BoxGeometry(.42,.55,.38),innerMat);console.position.set(-.88,.48,-2.85);g.add(console);
- const tiller=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.72,10),rubber);tiller.rotation.z=Math.PI/2;tiller.position.set(-.3,.92,-2.8);g.add(tiller);
- const mount=new THREE.Mesh(new THREE.BoxGeometry(.76,.34,.24),rubber);mount.position.set(0,.55,4.18);g.add(mount);
- const engine=new THREE.Group();engine.position.set(0,.72,4.35);g.add(engine);
- const cowling=new THREE.Mesh(new THREE.BoxGeometry(.88,1.0,.74),blue);cowling.position.y=.48;engine.add(cowling);
- const top=new THREE.Mesh(new THREE.SphereGeometry(.45,16,10),blue);top.scale.set(1,.48,.86);top.position.set(0,.87,0);engine.add(top);
- const stripe=new THREE.Mesh(new THREE.BoxGeometry(.895,.11,.755),white);stripe.position.set(0,.44,0);engine.add(stripe);
- const shaft=new THREE.Mesh(new THREE.BoxGeometry(.19,1.0,.23),innerMat);shaft.position.set(0,-.25,.02);engine.add(shaft);
- const lower=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.46,4,8),hullMat);lower.position.set(0,-.69,.02);engine.add(lower);
- const skeg=new THREE.Mesh(new THREE.BoxGeometry(.08,.38,.25),hullMat);skeg.position.set(0,-.91,-.08);engine.add(skeg);
- const hub=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.22,12),innerMat);hub.rotation.x=Math.PI/2;hub.position.set(0,-.79,.23);engine.add(hub);
- for(let i=0;i<3;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.055,.42,.09),hullMat);blade.position.set(0,-.79,.23);blade.rotation.z=i*Math.PI*2/3;engine.add(blade);}
- const bowRub=new THREE.Mesh(new THREE.BoxGeometry(2.45,.09,.14),rubber);bowRub.position.set(0,.54,-3.78);g.add(bowRub);
- // SeaArk-style dark-blue hull side accent with matching Yamaha blue/white motor.
- const accent=new THREE.Mesh(new THREE.BoxGeometry(3.055,.13,7.45),blue);accent.position.set(0,.14,0);g.add(accent);
- const accentInset=new THREE.Mesh(new THREE.BoxGeometry(3.07,.055,7.35),hullMat);accentInset.position.set(0,.235,0);g.add(accentInset);
+ endCap(-4.65,.34,.78,.02,.72);
+ endCap(4.25,1.36,1.51,-.19,.59);
+ // Open interior floor with shallow side ledges.
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(2.78,.1,7.55),insideMat);
+ floor.position.set(0,.12,-.02);g.add(floor);
+ for(const side of [-1,1]){
+  const innerLedge=new THREE.Mesh(new THREE.BoxGeometry(.2,.1,7.5),deckMat);
+  innerLedge.position.set(side*1.28,.32,-.02);g.add(innerLedge);
+ }
+ // Broad raised angular bow casting platform, with a blunt, squared-off forward end.
+ const bowShape=new THREE.Shape();
+ bowShape.moveTo(-.66,4.48);bowShape.lineTo(.66,4.48);bowShape.lineTo(1.25,3.72);
+ bowShape.lineTo(1.25,2.45);bowShape.lineTo(-1.25,2.45);bowShape.lineTo(-1.25,3.72);bowShape.closePath();
+ const bowDeck=new THREE.Mesh(new THREE.ExtrudeGeometry(bowShape,{depth:.2,bevelEnabled:false}),deckMat);
+ bowDeck.rotation.x=-Math.PI/2;bowDeck.position.y=.34;bowDeck.castShadow=true;g.add(bowDeck);
+ // Recessed tread strips on the bow deck.
+ for(let i=0;i<5;i++){
+  const tread=new THREE.Mesh(new THREE.BoxGeometry(1.9,.025,.045),seatMat);
+  tread.position.set(0,.555,-3.43+i*.19);g.add(tread);
+ }
+ // Three low transverse bench seats in the open cockpit.
+ for(const z of [-1.55,.25,2.0]){
+  const bench=new THREE.Mesh(new THREE.BoxGeometry(2.65,.14,.48),deckMat);bench.position.set(0,.34,z);g.add(bench);
+  const cushion=new THREE.Mesh(new THREE.BoxGeometry(2.4,.1,.39),seatMat);cushion.position.set(0,.46,z);g.add(cushion);
+ }
+ // Compact side console and windshield, positioned toward the stern like the reference.
+ const console=new THREE.Mesh(new THREE.BoxGeometry(.72,.82,.58),insideMat);console.position.set(-.62,.72,1.9);g.add(console);
+ const dash=new THREE.Mesh(new THREE.BoxGeometry(.63,.32,.055),motorMat);dash.position.set(-.62,1.14,1.58);g.add(dash);
+ const wheel=new THREE.Mesh(new THREE.TorusGeometry(.24,.035,8,24),rubber);wheel.position.set(-.62,1.12,1.49);wheel.rotation.x=.35;g.add(wheel);
+ const windshield=new THREE.Mesh(new THREE.BoxGeometry(1.15,.58,.045),new THREE.MeshStandardMaterial({color:0x9caaa6,transparent:true,opacity:.48,roughness:.18,metalness:.1}));
+ windshield.position.set(-.62,1.45,1.57);g.add(windshield);
+ const driverSeat=new THREE.Mesh(new THREE.BoxGeometry(.82,.16,.72),seatMat);driverSeat.position.set(.45,.52,2.65);g.add(driverSeat);
+ // Yamaha-style outboard in dark graphite and silver to match the bronze hull colors.
+ const mount=new THREE.Mesh(new THREE.BoxGeometry(.78,.28,.24),rubber);mount.position.set(0,.5,4.26);g.add(mount);
+ const engine=new THREE.Group();engine.position.set(0,.68,4.34);g.add(engine);
+ const cowling=new THREE.Mesh(new THREE.BoxGeometry(.88,.9,.72),motorMat);cowling.position.y=.52;engine.add(cowling);
+ const cowlingTop=new THREE.Mesh(new THREE.SphereGeometry(.45,16,10),motorMat);cowlingTop.scale.set(1,.48,.86);cowlingTop.position.set(0,.94,0);engine.add(cowlingTop);
+ const badge=new THREE.Mesh(new THREE.BoxGeometry(.9,.075,.735),motorAccent);badge.position.set(0,.5,0);engine.add(badge);
+ const shaft=new THREE.Mesh(new THREE.BoxGeometry(.19,1.0,.23),motorMat);shaft.position.set(0,-.27,.02);engine.add(shaft);
+ const lower=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.46,4,8),motorAccent);lower.position.set(0,-.72,.02);engine.add(lower);
+ const skeg=new THREE.Mesh(new THREE.BoxGeometry(.08,.38,.25),motorMat);skeg.position.set(0,-.95,-.08);engine.add(skeg);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.22,12),motorMat);hub.rotation.x=Math.PI/2;hub.position.set(0,-.81,.23);engine.add(hub);
+ for(let i=0;i<3;i++){
+  const blade=new THREE.Mesh(new THREE.BoxGeometry(.055,.42,.09),motorAccent);
+  blade.position.set(0,-.81,.23);blade.rotation.z=i*Math.PI*2/3;engine.add(blade);
+ }
  return g;
 }
 const boat=makeJetBoat();boat.position.set(riverX(0),-.045,0);scene.add(boat);
