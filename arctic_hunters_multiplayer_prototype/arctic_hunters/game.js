@@ -179,17 +179,79 @@ let bankBumpCooldown=0;
 const player={x:boat.position.x+5,y:1.1,z:1.5};
 
 function makeAnimal(type,x,z){
- const group=new THREE.Group(),brown=new THREE.MeshStandardMaterial({color:type==="MOOSE"?0x554333:type==="GRIZZLY"?0x58422f:0x9a8052,roughness:1}),dark=new THREE.MeshStandardMaterial({color:0x282722,roughness:1}),antler=new THREE.MeshStandardMaterial({color:0x9c8b6c,roughness:.95});
- const body=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),brown);body.scale.set(type==="MOOSE"?.78:.62,type==="MOOSE"?.72:.58,type==="CARIBOU"?1.25:1.12);body.position.y=1.35;body.castShadow=true;group.add(body);
- const neck=new THREE.Mesh(new THREE.CylinderGeometry(.24,.38,.95,10),brown);neck.position.set(0,1.72,-.68);neck.rotation.x=-.38;group.add(neck);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.32,14,12),brown);head.scale.set(.85,.85,1.25);head.position.set(0,2.03,-1.08);group.add(head);
- for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.075,.11,1.05,8),dark);leg.position.set(side*.38,.55,-.48);group.add(leg);const leg2=leg.clone();leg2.position.z=.62;group.add(leg2);}
- if(type!=="GRIZZLY"){
-  for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.12,.28,8),brown);ear.position.set(side*.27,2.24,-1.05);group.add(ear);}
-  if(type==="MOOSE"){const snout=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),brown);snout.scale.set(1,.65,1.5);snout.position.set(0,1.93,-1.42);group.add(snout);}
-  for(const side of [-1,1]){const beam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.06,.9,7),antler);beam.position.set(side*.34,2.48,-.98);beam.rotation.z=side*.48;group.add(beam);for(let j=0;j<3;j++){const tine=new THREE.Mesh(new THREE.CylinderGeometry(.018,.035,.38,6),antler);tine.position.set(side*(.48+j*.12),2.83+j*.06,-.98);tine.rotation.z=side*.22;group.add(tine);}}
- }else{const hump=new THREE.Mesh(new THREE.SphereGeometry(.5,12,10),brown);hump.scale.set(1,.75,1.2);hump.position.set(0,1.8,.25);group.add(hump);}
- group.position.set(x,-.65,z);group.userData={type,phase:Math.random()*6.28,speed:.4+Math.random()*.4,alive:true,hp:2+Math.floor(Math.random()*3),maxHp:0,homeX:x,homeZ:z};group.userData.maxHp=group.userData.hp;scene.add(group);return group;
+ const group=new THREE.Group();
+ const isCaribou=type==="CARIBOU";
+ const brown=new THREE.MeshStandardMaterial({color:type==="MOOSE"?0x554333:type==="GRIZZLY"?0x58422f:0x74634d,roughness:1});
+ const dark=new THREE.MeshStandardMaterial({color:0x282722,roughness:1});
+ const antler=new THREE.MeshStandardMaterial({color:0x9d8968,roughness:.9});
+ const cream=new THREE.MeshStandardMaterial({color:0xd1c8ad,roughness:1});
+ const pale=new THREE.MeshStandardMaterial({color:0xb9b29d,roughness:1});
+ const muzzleMat=new THREE.MeshStandardMaterial({color:0x302c28,roughness:.95});
+ function ellipsoid(mat,pos,scale,detail=16){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(1,detail,12),mat);m.position.set(...pos);m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;
+ }
+ function tube(points,radius,mat,segments=18){
+  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
+  const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,segments,radius,7,false),mat);mesh.castShadow=true;group.add(mesh);return mesh;
+ }
+ if(isCaribou){
+  // Deep-bodied tundra caribou with a sloping shoulder, pale saddle and heavy winter neck.
+  ellipsoid(brown,[0,1.42,.05],[.69,.66,1.27],20);
+  ellipsoid(pale,[0,1.56,.83],[.60,.48,.48]);
+  ellipsoid(cream,[0,1.13,.02],[.54,.27,.91]);
+  // Shoulder hump and long pale throat mane.
+  ellipsoid(brown,[0,1.72,-.58],[.59,.56,.58]);
+  const neck=ellipsoid(cream,[0,1.86,-.78],[.38,.72,.43]);neck.rotation.x=-.35;
+  ellipsoid(brown,[0,2.12,-1.02],[.29,.39,.34]).rotation.x=-.28;
+  // Narrow head, long muzzle, dark nose and jaw.
+  ellipsoid(brown,[0,2.22,-1.28],[.26,.27,.43]);
+  ellipsoid(pale,[0,2.10,-1.55],[.20,.16,.34]);
+  ellipsoid(muzzleMat,[0,2.12,-1.82],[.16,.12,.12]);
+  // Ears angle outward from the crown.
+  for(const side of [-1,1]){
+   const ear=ellipsoid(brown,[side*.35,2.35,-1.02],[.13,.10,.34]);ear.rotation.y=side*.48;ear.rotation.z=-side*.2;
+   ellipsoid(dark,[side*.235,2.27,-1.49],[.045,.05,.035],10);
+  }
+  // Four long, narrow legs with visible upper and lower segments and dark split hooves.
+  for(const side of [-1,1])for(const zLeg of [-.76,.82]){
+   const hipX=side*.42,front=zLeg<0;
+   const upper=new THREE.Mesh(new THREE.CylinderGeometry(.105,.075,.55,9),brown);
+   upper.position.set(hipX,front?1.00:1.02,zLeg);upper.rotation.z=side*.035;group.add(upper);
+   const lower=new THREE.Mesh(new THREE.CylinderGeometry(.052,.068,.58,8),dark);
+   lower.position.set(hipX,front?.43:.44,zLeg+(front?-.04:.05));group.add(lower);
+   ellipsoid(dark,[hipX,.13,zLeg+(front?-.07:.07)],[.105,.12,.16],10);
+  }
+  // Large branching caribou antlers: broad swept main beams, brow tines and multiple crown points.
+  for(const side of [-1,1]){
+   const root=[side*.16,2.48,-1.05];
+   const beam=[
+    root,[side*.28,2.67,-.98],[side*.48,2.91,-.84],
+    [side*.66,3.22,-.70],[side*.72,3.58,-.62],
+    [side*.66,3.91,-.55],[side*.82,4.12,-.48]
+   ];
+   tube(beam,.075,antler,30);
+   // Upright crown tines along the outside of the beam.
+   tube([[side*.48,2.91,-.84],[side*.43,3.22,-.79],[side*.31,3.43,-.77]],.043,antler,14);
+   tube([[side*.61,3.16,-.72],[side*.48,3.43,-.68],[side*.42,3.67,-.62]],.043,antler,14);
+   tube([[side*.70,3.49,-.63],[side*.60,3.75,-.58],[side*.58,3.96,-.53]],.04,antler,14);
+   tube([[side*.68,3.78,-.57],[side*.83,3.96,-.52],[side*.99,4.03,-.47]],.04,antler,14);
+   // Long forward brow tine characteristic of caribou.
+   tube([[side*.25,2.64,-1.02],[side*.47,2.73,-1.25],[side*.69,2.85,-1.43],[side*.78,3.02,-1.49]],.052,antler,18);
+   tube([[side*.43,2.75,-1.25],[side*.48,2.96,-1.34],[side*.43,3.12,-1.37]],.038,antler,12);
+  }
+ }else{
+  const body=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),brown);
+  body.scale.set(type==="MOOSE"?.78:.62,type==="MOOSE"?.72:.58,1.12);body.position.y=1.35;body.castShadow=true;group.add(body);
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.24,.38,.95,10),brown);neck.position.set(0,1.72,-.68);neck.rotation.x=-.38;group.add(neck);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.32,14,12),brown);head.scale.set(.85,.85,1.25);head.position.set(0,2.03,-1.08);group.add(head);
+  for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.075,.11,1.05,8),dark);leg.position.set(side*.38,.55,-.48);group.add(leg);const leg2=leg.clone();leg2.position.z=.62;group.add(leg2);}
+  if(type==="MOOSE"){
+   for(const side of [-1,1]){const beam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.06,.9,7),antler);beam.position.set(side*.34,2.48,-.98);beam.rotation.z=side*.48;group.add(beam);}
+  }else{const hump=new THREE.Mesh(new THREE.SphereGeometry(.5,12,10),brown);hump.scale.set(1,.75,1.2);hump.position.set(0,1.8,.25);group.add(hump);}
+ }
+ group.position.set(x,-.65,z);
+ group.userData={type,phase:Math.random()*6.28,speed:.4+Math.random()*.4,alive:true,hp:2+Math.floor(Math.random()*3),maxHp:0,homeX:x,homeZ:z};
+ group.userData.maxHp=group.userData.hp;scene.add(group);return group;
 }
 const animals=[];
 for(let i=0;i<16;i++){const z=-410+i*52,x=riverX(z)+(Math.random()<.5?-1:1)*(55+Math.random()*90);animals.push(makeAnimal(i%5===0?"MOOSE":i%4===0?"GRIZZLY":"CARIBOU",x,z));}
