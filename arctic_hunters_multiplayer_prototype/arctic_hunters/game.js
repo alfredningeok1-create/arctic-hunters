@@ -456,7 +456,32 @@ anchorRig.position.set(0,-.35,-5.4);boat.add(anchorRig);
 let anchorDropped=false,anchorPosition=null;
 
 let boatMode=true,boatSpeed=0,heading=0,mouseYaw=0,mousePitch=0,locked=false,activeTool="RIFLE",shotCooldown=0;
+let rifleAmmo=5,isReloading=false,reloadRemaining=0,isAiming=false;
+const rifleAmmoMax=5;
 const keys={};
+
+ // First-person .270 hunting rifle with a Vortex-style optic (visual game prop).
+ const rifleRig=new THREE.Group();camera.add(rifleRig);
+ const rifleStockMat=new THREE.MeshStandardMaterial({color:0x59432e,roughness:.82});
+ const rifleMetalMat=new THREE.MeshStandardMaterial({color:0x252a2b,metalness:.72,roughness:.3});
+ const rifleRubberMat=new THREE.MeshStandardMaterial({color:0x111718,roughness:.92});
+ function riflePart(geo,mat,pos,rot){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=true;rifleRig.add(m);return m;}
+ riflePart(new THREE.BoxGeometry(.16,.17,.62),rifleStockMat,[.37,-.34,-.58],[.08,0,0]);
+ riflePart(new THREE.BoxGeometry(.105,.12,.42),rifleMetalMat,[.37,-.27,-.91]);
+ riflePart(new THREE.CylinderGeometry(.027,.027,.78,12),rifleMetalMat,[.37,-.25,-1.22],[Math.PI/2,0,0]);
+ riflePart(new THREE.BoxGeometry(.12,.13,.24),rifleMetalMat,[.37,-.29,-.78]);
+ // Scope tube, adjustment turrets, and dark objective / ocular lenses.
+ riflePart(new THREE.CylinderGeometry(.052,.052,.42,16),rifleMetalMat,[.37,-.105,-.79],[Math.PI/2,0,0]);
+ riflePart(new THREE.CylinderGeometry(.073,.073,.075,16),rifleRubberMat,[.37,-.105,-.58],[Math.PI/2,0,0]);
+ riflePart(new THREE.CylinderGeometry(.078,.078,.07,16),rifleRubberMat,[.37,-.105,-1.00],[Math.PI/2,0,0]);
+ riflePart(new THREE.CylinderGeometry(.035,.035,.12,12),rifleMetalMat,[.37,-.025,-.79]);
+ riflePart(new THREE.CylinderGeometry(.045,.045,.09,12),rifleRubberMat,[.37,-.025,-.79]);
+ const scopeLensMat=new THREE.MeshBasicMaterial({color:0x263d43});
+ riflePart(new THREE.CircleGeometry(.047,20),scopeLensMat,[.37,-.105,-.535]);
+ const scopeFront=riflePart;
+ rifleRig.position.set(.02,-.015,0);
+ rifleRig.visible=true;
+
 // Procedural Yamaha-style jet-outboard audio. Audio starts on the first user key press.
 let engineAudio=null;
 function startEngineAudio(){
@@ -578,13 +603,35 @@ function makeRain(){
 const rain=makeRain();
 const raycaster=new THREE.Raycaster();
 function toast(message){const el=document.querySelector("#notice");if(el)el.textContent=message;}
-function updateHud(){document.querySelector("#vesselName").textContent="SEAARK FLAT-BOTTOM BOAT";document.querySelector("#conditions").textContent="FALL · OVERCAST";document.querySelector("#crew").textContent="SOLO EXPEDITION";document.querySelector("#weaponName").textContent=activeTool;document.querySelector("#objective").textContent="Travel the Chipp River and watch for wildlife";}
+function updateHud(){
+ document.querySelector("#vesselName").textContent="SEAARK FLAT-BOTTOM BOAT";
+ document.querySelector("#conditions").textContent="FALL · OVERCAST";
+ document.querySelector("#crew").textContent="SOLO EXPEDITION";
+ document.querySelector("#weaponName").textContent=activeTool;
+ document.querySelector("#objective").textContent="Travel the Chipp River and watch for wildlife";
+ rifleRig.visible=activeTool==="RIFLE";
+ updateAmmoHud();
+}
+function updateAmmoHud(){
+ const count=document.querySelector("#ammoCount");if(count)count.textContent=isReloading?"RELOADING "+reloadRemaining.toFixed(1)+"s":rifleAmmo+" / "+rifleAmmoMax;
+ const fill=document.querySelector("#reloadFill");if(fill)fill.style.width=isReloading?((3-reloadRemaining)/3*100)+"%":"0%";
+ const scope=document.querySelector("#scopeOverlay");if(scope)scope.classList.toggle("visible",isAiming&&activeTool==="RIFLE");
+}
+function beginReload(){
+ if(activeTool!=="RIFLE"||isReloading||rifleAmmo===rifleAmmoMax)return;
+ isReloading=true;reloadRemaining=3;isAiming=false;toast("RELOADING — 3 SECONDS");updateAmmoHud();
+}
+function setAim(on){
+ isAiming=!!on&&activeTool==="RIFLE"&&!isReloading;
+ camera.fov=isAiming?27:72;camera.updateProjectionMatrix();
+ updateAmmoHud();
+}
 
 // Pointer lock first-person view. Click once to capture mouse; click again to use tool.
 renderer.domElement.addEventListener("click",()=>{if(!locked){renderer.domElement.requestPointerLock?.();return;}if(activeTool==="RIFLE")fire();});
 document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===renderer.domElement;});
 document.addEventListener("mousemove",e=>{if(!locked)return;mouseYaw-=e.movementX*.0022;mousePitch-=e.movementY*.0018;mousePitch=THREE.MathUtils.clamp(mousePitch,-.65,.55);});
-document.addEventListener("keydown",e=>{startEngineAudio();if(e.code==="KeyG"&&!e.repeat&&boatMode){anchorDropped=!anchorDropped;anchorRig.visible=anchorDropped;if(anchorDropped){boatSpeed=0;anchorPosition=boat.position.clone();toast("ANCHOR DOWN — BOAT SECURED");}else{anchorPosition=null;toast("ANCHOR RETRIEVED");}}keys[e.code]=true;if(e.code==="Digit1"){activeTool="RIFLE";toast("RIFLE READY");updateHud();}if(e.code==="Digit2"){activeTool="BINOCULARS";toast("BINOCULARS READY");updateHud();}if(e.code==="KeyE"){boatMode=!boatMode;if(!boatMode){const side=1;const z=boat.position.z;const slope=(riverX(z+1)-riverX(z-1))/2;const n=Math.sqrt(1+slope*slope);player.x=riverX(z)+(slope/n)*side*(riverHalfWidth+31);player.z=z+(-1/n)*side*(riverHalfWidth+31);player.y=1.1;toast("ON THE GRAVEL BEACH — PRESS E NEAR THE BOAT TO BOARD");}else toast("BOARDED THE JET BOAT");}if(e.code==="Escape")document.exitPointerLock?.();});
+document.addEventListener("keydown",e=>{startEngineAudio();if(e.code==="KeyG"&&!e.repeat&&boatMode){anchorDropped=!anchorDropped;anchorRig.visible=anchorDropped;if(anchorDropped){boatSpeed=0;anchorPosition=boat.position.clone();toast("ANCHOR DOWN — BOAT SECURED");}else{anchorPosition=null;toast("ANCHOR RETRIEVED");}}keys[e.code]=true;if(e.code==="Digit1"){activeTool="RIFLE";toast("RIFLE READY");updateHud();}if(e.code==="Digit2"){activeTool="BINOCULARS";setAim(false);toast("BINOCULARS READY");updateHud();}if(e.code==="KeyR"&&!e.repeat)beginReload();if(e.code==="KeyE"){boatMode=!boatMode;if(!boatMode){const side=1;const z=boat.position.z;const slope=(riverX(z+1)-riverX(z-1))/2;const n=Math.sqrt(1+slope*slope);player.x=riverX(z)+(slope/n)*side*(riverHalfWidth+31);player.z=z+(-1/n)*side*(riverHalfWidth+31);player.y=1.1;toast("ON THE GRAVEL BEACH — PRESS E NEAR THE BOAT TO BOARD");}else toast("BOARDED THE JET BOAT");}if(e.code==="Escape")document.exitPointerLock?.();});
 document.addEventListener("keyup",e=>keys[e.code]=false);
 function fire(){
  if(activeTool!=="RIFLE"||shotCooldown>0)return;shotCooldown=.65;
