@@ -26,14 +26,21 @@ const mats={
 };
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1100,1100),mats.tundra);ground.rotation.x=-Math.PI/2;ground.position.y=-.65;ground.receiveShadow=true;scene.add(ground);
 
-// A broad, shallow, winding Arctic river with gravel bars and braided side channels.
+// Winding river ribbon: only the channel is water; the tundra stays dry.
 function riverX(z){return Math.sin(z*.006)*43+Math.sin(z*.015)*11;}
-const riverShape=[];
-for(let z=-520;z<=520;z+=8)riverShape.push(new THREE.Vector3(riverX(z),-.18,z));
-const riverCurve=new THREE.CatmullRomCurve3(riverShape);
-const riverGeo=new THREE.BufferGeometry().setFromPoints(riverCurve.getPoints(360));
-const riverLine=new THREE.Line(riverGeo,new THREE.LineBasicMaterial({color:0x557a7c,transparent:true,opacity:.35}));scene.add(riverLine);
-const water=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000,120,120),mats.water);water.rotation.x=-Math.PI/2;water.position.y=-.24;scene.add(water);
+const riverSegments=260,riverHalfWidth=17,riverVerts=[],riverIndices=[];
+for(let i=0;i<=riverSegments;i++){
+ const z=-520+(1040*i/riverSegments),x=riverX(z);
+ const dx=(riverX(z+2)-riverX(z-2))/4,norm=Math.sqrt(1+dx*dx),nx=1/norm,nz=-dx/norm;
+ const width=riverHalfWidth+Math.sin(z*.021)*2.2+Math.sin(z*.008)*3.0;
+ for(const side of [-1,1])riverVerts.push(x+nx*width*side,-.24,z+nz*width*side);
+ if(i<riverSegments){const a=i*2;riverIndices.push(a,a+1,a+2,a+1,a+3,a+2);}
+}
+const riverGeo=new THREE.BufferGeometry();
+riverGeo.setAttribute("position",new THREE.Float32BufferAttribute(riverVerts,3));
+riverGeo.setIndex(riverIndices);riverGeo.computeVertexNormals();
+const water=new THREE.Mesh(riverGeo,new THREE.MeshStandardMaterial({color:0x315e68,roughness:.22,metalness:.18,transparent:true,opacity:.94,side:THREE.DoubleSide}));
+water.position.y=0;water.receiveShadow=true;scene.add(water);
 const wp=water.geometry.attributes.position;const baseY=[];for(let i=0;i<wp.count;i++)baseY.push(wp.getY(i));
 const banks=[];
 for(let z=-500;z<=500;z+=10){const x=riverX(z);banks.push({x,z});}
@@ -68,7 +75,7 @@ function makeJetBoat(){
  const jet=new THREE.Mesh(new THREE.CylinderGeometry(.22,.28,.85,16),mats.aluminum);jet.rotation.x=Math.PI/2;jet.position.set(0,.12,3.45);g.add(jet);
  return g;
 }
-const boat=makeJetBoat();boat.position.set(riverX(0),-.35,0);scene.add(boat);
+const boat=makeJetBoat();boat.position.set(riverX(0),-.045,0);scene.add(boat);
 let boatMode=true,boatSpeed=0,heading=0,mouseYaw=0,mousePitch=0,locked=false,activeTool="RIFLE",shotCooldown=0;
 const keys={};
 const player={x:boat.position.x+5,y:1.1,z:1.5};
@@ -120,7 +127,7 @@ function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),time=clock.elapsedTime;
  shotCooldown=Math.max(0,shotCooldown-dt);
  const w=water.geometry.attributes.position;
- for(let i=0;i<w.count;i++){const x=w.getX(i),z=w.getY(i);w.setZ(i,baseY[i]+Math.sin(x*.035+time*1.3)*.055+Math.cos(z*.045-time)*.035);}
+ for(let i=0;i<w.count;i++){const x=w.getX(i),z=w.getY(i);w.setY(i,baseY[i]+Math.sin(x*.12+time*1.3)*.035+Math.cos(z*.08-time)*.025);}
  w.needsUpdate=true;water.geometry.computeVertexNormals();
  const rainPos=rain.geometry.attributes.position;
  for(let i=0;i<rainPos.count;i++){let y=rainPos.getY(i)-dt*25;if(y<0)y=55+Math.random()*10;rainPos.setY(i,y);}
@@ -132,7 +139,7 @@ function animate(){
   heading+=steer*dt*(.8+Math.abs(boatSpeed)*.075);
   boat.rotation.y=heading;
   boat.position.x+=Math.sin(heading)*boatSpeed*dt;boat.position.z-=Math.cos(heading)*boatSpeed*dt;
-  boat.position.y=-.35+Math.sin(time*1.7)*.035;
+  boat.position.y=-.045+Math.sin(time*1.7)*.025;
   const target=new THREE.Vector3(boat.position.x+Math.sin(heading+mouseYaw)*.05,boat.position.y+2.35,boat.position.z-Math.cos(heading+mouseYaw)*.05);
   camera.position.lerp(target,1-Math.exp(-dt*8));
   camera.rotation.order="YXZ";camera.rotation.y=heading+mouseYaw;camera.rotation.x=mousePitch;
