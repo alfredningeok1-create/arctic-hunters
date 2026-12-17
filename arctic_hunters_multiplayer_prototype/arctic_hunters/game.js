@@ -25,7 +25,7 @@ for(let i=0;i<92;i++){
  else if(sizeClass===1||sizeClass===2){sx=7+(i%3)*1.4;sz=6+(i%4)*1.2;}
  else{sx=2.6+(i%4)*1.2;sz=2.3+(i%3)*1.1;}
  const group=makeIce(x,z,sx,sz,a);
- iceFields.push({x,z,sx,sz,rotation:a,radius:Math.max(sx,sz)+2,group,phase:group.userData.phase});
+ iceFields.push({x,z,sx,sz,rotation:a,radius:Math.max(sx,sz)+2,group,phase:group.userData.phase,driftX:Math.sin(a)*.018,driftZ:Math.cos(a)*.014,homeX:x,homeZ:z});
 }
 function makeOpenBowheadSkiff(){
  const g=new THREE.Group(),al=new THREE.MeshStandardMaterial({color:0xbecbce,metalness:.72,roughness:.34}),inside=new THREE.MeshStandardMaterial({color:0x87999c,metalness:.32,roughness:.55}),orange=new THREE.MeshStandardMaterial({color:0xb96b31,roughness:.58}),dark=new THREE.MeshStandardMaterial({color:0x273940,metalness:.55,roughness:.4});
@@ -700,7 +700,7 @@ function animate(t){
   waterGeo.computeVertexNormals();updateEffects(dt,t);updateBulletProjectiles(dt);updateHarpoonFlight(dt,t);updateTowRig(t);if(throwAnim>0){throwAnim=Math.max(0,throwAnim-dt);const p=1-throwAnim/.28;heldHarpoon.position.set(.48+p*.32,-.36-p*.12,-.62-p*.48);heldHarpoon.rotation.x=-p*.45;heldHarpoon.visible=selectedWeapon==="harpoon";}else{heldHarpoon.position.set(.48,-.36,-.62);heldHarpoon.rotation.set(0,0,-.12);heldHarpoon.visible=selectedWeapon==="harpoon";}
   if(towTarget&&towTarget.visible&&towTarget.userData.towEnd){const delta=towTarget.userData.towEnd.clone().sub(towTarget.position),distance=delta.length();if(distance>.18){const step=Math.min(distance,dt*2.6);towTarget.position.addScaledVector(delta.normalize(),step);towTarget.rotation.y=Math.atan2(delta.x,delta.z);towTarget.position.y=-.12+Math.sin(t*.003)*.035;}else{towTarget.position.copy(towTarget.userData.towEnd);towTarget.position.y=-.04;}}
   waterMat.color.setHSL(.53,.42,.205+Math.sin(t*.0004)*.012);
-  for(const ice of iceFields){if(ice.group){ice.group.position.y=Math.sin(t*.00045+ice.phase)*.035;ice.group.rotation.z=Math.sin(t*.0003+ice.phase)*.003;ice.group.rotation.x=Math.cos(t*.00034+ice.phase)*.002;}}
+  for(const ice of iceFields){if(ice.group){const driftWave=Math.sin(t*.00012+ice.phase)*.006;ice.group.position.x+=ice.driftX*dt+driftWave*dt;ice.group.position.z+=ice.driftZ*dt+Math.cos(t*.0001+ice.phase)*.004*dt;ice.x=ice.group.position.x;ice.z=ice.group.position.z;ice.group.position.y=Math.sin(t*.00045+ice.phase)*.035;ice.group.rotation.z=Math.sin(t*.0003+ice.phase)*.003;ice.group.rotation.x=Math.cos(t*.00034+ice.phase)*.002;ice.group.rotation.y+=Math.sin(t*.00009+ice.phase)*.000004;}}
   for(const w of localWalruses){const u=w.userData;if(u.state!=="swimming")continue;w.position.y=u.baseY+oceanWave(w.position.x,w.position.z,t)*.035+Math.sin(t*.0008+u.phase)*.018;w.rotation.z=Math.sin(t*.00065+u.phase)*.018;w.rotation.x=Math.cos(t*.00055+u.phase)*.012;u.head.rotation.x=Math.sin(t*.0007+u.phase)*.035;u.flippers.forEach((f,i)=>{f.rotation.z=Math.sin(t*.001+u.phase+i)*.035;});}
   for(const s of localSeals){
    const u=s.userData;
