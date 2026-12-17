@@ -68,6 +68,25 @@ for(let i=0;i<13;i++){
 function riverX(z){return Math.sin(z*.006)*43+Math.sin(z*.015)*11;}
 const riverSegments=260,riverHalfWidth=20,riverVerts=[],riverIndices=[];
 
+// Flat gravel beaches on BOTH sides of the starting river reach.
+// Each strip follows the river's curve, giving the player a gentle, level place to land and walk.
+const beachMat=new THREE.MeshStandardMaterial({color:0x9b8c70,roughness:1});
+function makeLandingBeach(side){
+ const verts=[],indices=[],segments=64;
+ for(let i=0;i<=segments;i++){
+  const z=-105+210*i/segments;
+  const dx=(riverX(z+1)-riverX(z-1))/2,n=Math.sqrt(1+dx*dx),nx=1/n,nz=-dx/n;
+  for(const across of [23,59]){
+   verts.push(riverX(z)+nx*side*across,-.405,z+nz*side*across);
+  }
+  if(i<segments){const a=i*2;indices.push(a,a+2,a+1,a+1,a+2,a+3);}
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,beachMat);mesh.material=beachMat;mesh.receiveShadow=true;mesh.userData.walkableLanding=true;scene.add(mesh);
+}
+makeLandingBeach(-1);makeLandingBeach(1);
+
+
 // North-Alaska river valley ground cover: low tundra grass, sedges and willow scrub.
 // Instanced meshes keep the broad landscape detailed without creating thousands of draw calls.
 const grassBlade=new THREE.ConeGeometry(.13,1.05,3);
@@ -399,6 +418,21 @@ function makeJetBoat(){
  return g;
 }
 const boat=makeJetBoat();boat.position.set(riverX(0),-.045,0);scene.add(boat);
+// Deployable bow anchor: visible anchor stock, flukes and chain.
+const anchorRig=new THREE.Group();anchorRig.visible=false;
+const anchorMetal=new THREE.MeshStandardMaterial({color:0x626b6d,metalness:.72,roughness:.34});
+const anchorShank=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.9,10),anchorMetal);
+anchorShank.rotation.x=Math.PI/2;anchorShank.position.set(0,-.15,-.1);anchorRig.add(anchorShank);
+const anchorCrossbar=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.72,8),anchorMetal);
+anchorCrossbar.rotation.z=Math.PI/2;anchorCrossbar.position.set(0,-.52,-.1);anchorRig.add(anchorCrossbar);
+const anchorFluke=new THREE.Mesh(new THREE.ConeGeometry(.16,.48,5),anchorMetal);
+anchorFluke.rotation.z=Math.PI/2;anchorFluke.position.set(-.31,-.59,-.1);anchorRig.add(anchorFluke);
+const otherFluke=anchorFluke.clone();otherFluke.position.x=.31;otherFluke.rotation.z=-Math.PI/2;anchorRig.add(otherFluke);
+const anchorChain=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,2.2,6),anchorMetal);
+anchorChain.position.set(0,-1.45,.1);anchorRig.add(anchorChain);
+anchorRig.position.set(0,-.35,-5.4);boat.add(anchorRig);
+let anchorDropped=false,anchorPosition=null;
+
 let boatMode=true,boatSpeed=0,heading=0,mouseYaw=0,mousePitch=0,locked=false,activeTool="RIFLE",shotCooldown=0;
 const keys={};
 // Procedural Yamaha-style jet-outboard audio. Audio starts on the first user key press.
@@ -528,7 +562,7 @@ function updateHud(){document.querySelector("#vesselName").textContent="SEAARK F
 renderer.domElement.addEventListener("click",()=>{if(!locked){renderer.domElement.requestPointerLock?.();return;}if(activeTool==="RIFLE")fire();});
 document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===renderer.domElement;});
 document.addEventListener("mousemove",e=>{if(!locked)return;mouseYaw-=e.movementX*.0022;mousePitch-=e.movementY*.0018;mousePitch=THREE.MathUtils.clamp(mousePitch,-.65,.55);});
-document.addEventListener("keydown",e=>{startEngineAudio();keys[e.code]=true;if(e.code==="Digit1"){activeTool="RIFLE";toast("RIFLE READY");updateHud();}if(e.code==="Digit2"){activeTool="BINOCULARS";toast("BINOCULARS READY");updateHud();}if(e.code==="KeyE"){boatMode=!boatMode;toast(boatMode?"BOARDED THE JET BOAT":"ON FOOT — PRESS E TO BOARD");}if(e.code==="Escape")document.exitPointerLock?.();});
+document.addEventListener("keydown",e=>{startEngineAudio();if(e.code==="KeyG"&&!e.repeat&&boatMode){anchorDropped=!anchorDropped;anchorRig.visible=anchorDropped;if(anchorDropped){boatSpeed=0;anchorPosition=boat.position.clone();toast("ANCHOR DOWN — BOAT SECURED");}else{anchorPosition=null;toast("ANCHOR RETRIEVED");}}keys[e.code]=true;if(e.code==="Digit1"){activeTool="RIFLE";toast("RIFLE READY");updateHud();}if(e.code==="Digit2"){activeTool="BINOCULARS";toast("BINOCULARS READY");updateHud();}if(e.code==="KeyE"){boatMode=!boatMode;if(!boatMode){player.x=boat.position.x+Math.cos(heading)*5;player.z=boat.position.z-Math.sin(heading)*5;toast("ON FOOT — PRESS E TO BOARD");}else toast("BOARDED THE JET BOAT");}if(e.code==="Escape")document.exitPointerLock?.();});
 document.addEventListener("keyup",e=>keys[e.code]=false);
 function fire(){
  if(activeTool!=="RIFLE"||shotCooldown>0)return;shotCooldown=.65;
@@ -569,8 +603,8 @@ function animate(){
   }
  }
  if(boatMode){
-  const throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0),steer=(keys.KeyA?1:0)-(keys.KeyD?1:0);
-  boatSpeed=THREE.MathUtils.clamp(boatSpeed+throttle*dt*6.0,-4.5,15.65);boatSpeed*=Math.pow(.992,dt*60);
+  const throttle=anchorDropped?0:(keys.KeyW?1:0)-(keys.KeyS?1:0),steer=anchorDropped?0:(keys.KeyA?1:0)-(keys.KeyD?1:0);
+  boatSpeed=anchorDropped?0:THREE.MathUtils.clamp(boatSpeed+throttle*dt*6.0,-4.5,15.65);if(!anchorDropped)boatSpeed*=Math.pow(.992,dt*60);if(anchorDropped&&anchorPosition){boat.position.x=anchorPosition.x;boat.position.z=anchorPosition.z;}
   updateEngineAudio();
   heading+=steer*dt*(.8+Math.abs(boatSpeed)*.075);
   const outboard=boat.children.find(o=>o.userData?.tillerPivot);
