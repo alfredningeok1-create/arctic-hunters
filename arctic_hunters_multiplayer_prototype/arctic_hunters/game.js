@@ -291,11 +291,11 @@ function makeJetBoat(){
   const cushion=new THREE.Mesh(new THREE.BoxGeometry(2.4,.1,.39),seatMat);cushion.position.set(0,.46,z);g.add(cushion);
  }
  // Driver's helm: raised aluminum console, instrument panel and realistic steering wheel.
- const helmX=+0.62, helmZ=1.92;
+ const helmX=-0.72, helmZ=1.92;
  const console=new THREE.Mesh(new THREE.BoxGeometry(.88,.98,.72),insideMat);
  console.position.set(helmX,.78,helmZ);console.castShadow=true;g.add(console);
- const consoleFace=new THREE.Mesh(new THREE.BoxGeometry(.82,.52,.075),motorMat);
- consoleFace.position.set(helmX,1.27,1.58);consoleFace.rotation.x=-.12;g.add(consoleFace);
+ const consoleFace=new THREE.Mesh(new THREE.BoxGeometry(.72,.40,.075),motorMat);
+ consoleFace.position.set(helmX,1.22,1.58);consoleFace.rotation.x=-.12;g.add(consoleFace);
  // Instrument cluster with several round analog gauges.
  for(let i=0;i<3;i++){
   const gx=helmX-.25+i*.25;
@@ -319,13 +319,7 @@ function makeJetBoat(){
  }
  const hubCap=new THREE.Mesh(new THREE.CylinderGeometry(.047,.047,.082,20),rubber);
  hubCap.rotation.x=Math.PI/2;hubCap.position.z=.018;wheel.add(hubCap);
- // Clear, slightly tinted windshield on sturdy side supports.
- const windshield=new THREE.Mesh(new THREE.BoxGeometry(1.2,.62,.045),new THREE.MeshStandardMaterial({color:0x9caaa6,transparent:true,opacity:.42,roughness:.16,metalness:.08,side:THREE.DoubleSide}));
- windshield.position.set(helmX,1.65,1.58);g.add(windshield);
- for(const side of [-1,1]){
-  const post=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.7,8),motorAccent);
-  post.position.set(helmX+side*.57,1.58,1.58);g.add(post);
- }
+ // Open helm with no windshield for an unobstructed river view.
  // Driver's padded swivel seat directly behind the wheel.
  const seatPedestal=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.38,12),motorAccent);
  seatPedestal.position.set(helmX,.59,2.48);g.add(seatPedestal);
@@ -513,7 +507,7 @@ function animate(){
   }else{boat.position.x=nextX;boat.position.z=nextZ;}
   boat.position.y=-.045+Math.sin(time*1.7)*.025;
   // First-person view is seated at the helm, on the same side as the console and wheel.
-  const helmOffset=new THREE.Vector3(.62,1.62,2.72).applyAxisAngle(new THREE.Vector3(0,1,0),heading);
+  const helmOffset=new THREE.Vector3(-.72,1.62,2.72).applyAxisAngle(new THREE.Vector3(0,1,0),heading);
   const target=new THREE.Vector3(boat.position.x+helmOffset.x,boat.position.y+helmOffset.y,boat.position.z+helmOffset.z);
   camera.position.lerp(target,1-Math.exp(-dt*8));
   camera.rotation.order="YXZ";camera.rotation.y=heading+mouseYaw;camera.rotation.x=mousePitch;
