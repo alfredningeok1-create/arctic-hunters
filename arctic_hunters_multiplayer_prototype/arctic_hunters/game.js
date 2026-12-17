@@ -75,7 +75,7 @@ for(let i=0;i<=riverSegments;i++){
 const riverGeo=new THREE.BufferGeometry();
 riverGeo.setAttribute("position",new THREE.Float32BufferAttribute(riverVerts,3));
 riverGeo.setIndex(riverIndices);riverGeo.computeVertexNormals();
-const water=new THREE.Mesh(riverGeo,new THREE.MeshStandardMaterial({color:0x315e68,roughness:.22,metalness:.18,transparent:true,opacity:.94,side:THREE.DoubleSide}));
+const water=new THREE.Mesh(riverGeo,new THREE.MeshStandardMaterial({color:0x477b82,roughness:.2,metalness:.12,transparent:true,opacity:.64,depthWrite:false,side:THREE.DoubleSide}));
 water.position.y=0;
 
 water.receiveShadow=true;scene.add(water);
@@ -90,6 +90,27 @@ for(let i=0;i<=riverSegments;i++){
 }
 const bedGeo=new THREE.BufferGeometry();bedGeo.setAttribute("position",new THREE.Float32BufferAttribute(bedVerts,3));bedGeo.setIndex(bedIndices);bedGeo.computeVertexNormals();
 const bedMesh=new THREE.Mesh(bedGeo,new THREE.MeshStandardMaterial({color:0x625f50,roughness:1,side:THREE.DoubleSide}));scene.add(bedMesh);
+// A darker, deeper navigable ribbon follows the river's winding centerline.
+const deepVerts=[],deepIndices=[];
+for(let i=0;i<=riverSegments;i++){
+ const z=-520+1040*i/riverSegments,x=riverX(z),dx=(riverX(z+2)-riverX(z-2))/4,n=Math.sqrt(1+dx*dx),nx=1/n,nz=-dx/n;
+ for(const side of [-1,1])deepVerts.push(x+nx*5.5*side,-1.49,z+nz*5.5*side);
+ if(i<riverSegments){const a=i*2;deepIndices.push(a,a+1,a+2,a+1,a+3,a+2);}
+}
+const deepGeo=new THREE.BufferGeometry();deepGeo.setAttribute("position",new THREE.Float32BufferAttribute(deepVerts,3));deepGeo.setIndex(deepIndices);deepGeo.computeVertexNormals();
+const deepChannel=new THREE.Mesh(deepGeo,new THREE.MeshStandardMaterial({color:0x344c49,roughness:1,transparent:true,opacity:.68,side:THREE.DoubleSide}));scene.add(deepChannel);
+// Submerged gravel shoals alternate sides, leaving a deeper route to steer through.
+const shallowZones=[];
+const shoalMat=new THREE.MeshStandardMaterial({color:0x9a8d70,roughness:1,transparent:true,opacity:.82});
+for(let i=0;i<9;i++){
+ const z=-420+i*105,side=i%2===0?1:-1,offset=side*(11.5+(i%3)*1.2),x=riverX(z)+offset;
+ const length=13+(i%3)*3,width=5.5+(i%2)*1.4;
+ const shoal=new THREE.Mesh(new THREE.SphereGeometry(1,18,10),shoalMat);
+ shoal.scale.set(width,.19,length);shoal.position.set(x,-.39,z);
+ shoal.rotation.y=-Math.atan((riverX(z+5)-riverX(z-5))/10);scene.add(shoal);
+ shallowZones.push({z,offset:Math.abs(offset),length,width:width+1.7});
+}
+
 
 
 // Eroded cut banks: steep exposed silt/clay faces, layered soil and undercut toes.
@@ -512,6 +533,11 @@ function animate(){
   const localSlope=(riverX(nextZ+2)-riverX(nextZ-2))/4;
   const crossTrack=Math.abs(nextX-riverX(nextZ))/Math.sqrt(1+localSlope*localSlope);
   const bankWidth=riverHalfWidth+Math.sin(nextZ*.021)*2.8+Math.sin(nextZ*.008)*3.6;
+  const shoalHit=shallowZones.find(zone=>Math.abs(nextZ-zone.z)<zone.length&&Math.abs(crossTrack-zone.offset)<zone.width);
+  if(shoalHit){
+   boatSpeed*=.88;
+   if(bankBumpCooldown<=0){toast("SHALLOW GRAVEL BAR — STEER TOWARD THE DEEP CHANNEL");bankBumpCooldown=2.0;}
+  }
   if(crossTrack>bankWidth-2.4){
    boatSpeed*=-.16;
    if(bankBumpCooldown<=0){toast("BANK CONTACT — BACK UP AND STEER INTO THE CHANNEL");bankBumpCooldown=1.5;}
