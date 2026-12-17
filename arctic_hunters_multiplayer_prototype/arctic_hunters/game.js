@@ -461,29 +461,38 @@ let rifleAmmo=5,isReloading=false,reloadRemaining=0,isAiming=false;
 const rifleAmmoMax=5;
 const keys={};
 
- // First-person .270 hunting rifle with a Vortex-style optic (visual game prop).
+ // First-person wooden-stock bolt-action .270 rifle with a Vortex-style optic.
  const rifleRig=new THREE.Group();camera.add(rifleRig);
- const rifleStockMat=new THREE.MeshStandardMaterial({color:0x59432e,roughness:.82});
- const rifleMetalMat=new THREE.MeshStandardMaterial({color:0x252a2b,metalness:.72,roughness:.3});
- const rifleRubberMat=new THREE.MeshStandardMaterial({color:0x111718,roughness:.92});
- function riflePart(geo,mat,pos,rot){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=true;rifleRig.add(m);return m;}
- riflePart(new THREE.BoxGeometry(.16,.17,.62),rifleStockMat,[.37,-.34,-.58],[.08,0,0]);
- riflePart(new THREE.BoxGeometry(.105,.12,.42),rifleMetalMat,[.37,-.27,-.91]);
- riflePart(new THREE.CylinderGeometry(.027,.027,.78,12),rifleMetalMat,[.37,-.25,-1.22],[Math.PI/2,0,0]);
- riflePart(new THREE.BoxGeometry(.12,.13,.24),rifleMetalMat,[.37,-.29,-.78]);
- // Scope tube, adjustment turrets, and dark objective / ocular lenses.
- riflePart(new THREE.CylinderGeometry(.052,.052,.42,16),rifleMetalMat,[.37,-.105,-.79],[Math.PI/2,0,0]);
- riflePart(new THREE.CylinderGeometry(.073,.073,.075,16),rifleRubberMat,[.37,-.105,-.58],[Math.PI/2,0,0]);
- riflePart(new THREE.CylinderGeometry(.078,.078,.07,16),rifleRubberMat,[.37,-.105,-1.00],[Math.PI/2,0,0]);
- riflePart(new THREE.CylinderGeometry(.035,.035,.12,12),rifleMetalMat,[.37,-.025,-.79]);
- riflePart(new THREE.CylinderGeometry(.045,.045,.09,12),rifleRubberMat,[.37,-.025,-.79]);
- const scopeLensMat=new THREE.MeshBasicMaterial({color:0x263d43});
- riflePart(new THREE.CircleGeometry(.047,20),scopeLensMat,[.37,-.105,-.535]);
- const scopeFront=riflePart;
- rifleRig.position.set(.30,-.29,-.48);
+ const rifleStockMat=new THREE.MeshStandardMaterial({color:0x704321,roughness:.72});
+ const rifleStockDark=new THREE.MeshStandardMaterial({color:0x422819,roughness:.85});
+ const rifleMetalMat=new THREE.MeshStandardMaterial({color:0x202426,metalness:.78,roughness:.27});
+ const rifleRubberMat=new THREE.MeshStandardMaterial({color:0x101516,roughness:.86});
+ const rifleLensMat=new THREE.MeshStandardMaterial({color:0x263f45,metalness:.35,roughness:.16});
+ function riflePart(geo,mat,pos,rot){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;rifleRig.add(m);return m;}
+ riflePart(new THREE.BoxGeometry(.19,.19,.82),rifleStockMat,[.37,-.34,-.55],[.06,0,0]);
+ riflePart(new THREE.BoxGeometry(.205,.205,.32),rifleStockMat,[.37,-.34,-.99],[.02,0,0]);
+ riflePart(new THREE.BoxGeometry(.18,.17,.55),rifleStockMat,[.37,-.34,-1.40]);
+ riflePart(new THREE.BoxGeometry(.195,.045,.34),rifleStockDark,[.37,-.442,-.58]);
+ riflePart(new THREE.BoxGeometry(.135,.145,.48),rifleMetalMat,[.37,-.245,-.94]);
+ riflePart(new THREE.CylinderGeometry(.025,.025,.22,12),rifleMetalMat,[.285,-.20,-.84],[0,0,Math.PI/2]);
+ riflePart(new THREE.SphereGeometry(.045,12,10),rifleMetalMat,[.18,-.20,-.84]);
+ riflePart(new THREE.TorusGeometry(.095,.012,8,18),rifleMetalMat,[.37,-.36,-.90],[Math.PI/2,0,0]);
+ riflePart(new THREE.BoxGeometry(.105,.18,.17),rifleMetalMat,[.37,-.42,-.91]);
+ riflePart(new THREE.CylinderGeometry(.035,.043,1.35,16),rifleMetalMat,[.37,-.235,-1.88],[Math.PI/2,0,0]);
+ riflePart(new THREE.CylinderGeometry(.043,.043,.09,16),rifleMetalMat,[.37,-.235,-2.57],[Math.PI/2,0,0]);
+ riflePart(new THREE.BoxGeometry(.035,.085,.075),rifleMetalMat,[.37,-.17,-2.42]);
+ riflePart(new THREE.CylinderGeometry(.062,.062,.60,20),rifleMetalMat,[.37,-.095,-1.02],[Math.PI/2,0,0]);
+ riflePart(new THREE.CylinderGeometry(.105,.075,.20,20),rifleMetalMat,[.37,-.095,-1.34],[Math.PI/2,0,0]);
+ riflePart(new THREE.CylinderGeometry(.085,.085,.12,20),rifleRubberMat,[.37,-.095,-.70],[Math.PI/2,0,0]);
+ riflePart(new THREE.CylinderGeometry(.072,.072,.08,20),rifleRubberMat,[.37,-.095,-.61],[Math.PI/2,0,0]);
+ riflePart(new THREE.CylinderGeometry(.052,.052,.13,16),rifleMetalMat,[.37,.015,-1.02]);
+ riflePart(new THREE.CylinderGeometry(.065,.065,.08,16),rifleRubberMat,[.37,.015,-1.02]);
+ riflePart(new THREE.CircleGeometry(.075,24),rifleLensMat,[.37,-.095,-.595]);
+ rifleRig.scale.setScalar(1.65);
+ rifleRig.position.set(.42,-.43,-.28);
  rifleRig.visible=true;
 
-// Procedural Yamaha-style jet-outboard audio. Audio starts on the first user key press.
+ // Procedural Yamaha-style jet-outboard audio. Audio starts on the first user key press.
 let engineAudio=null;
 function startEngineAudio(){
  if(engineAudio||!(window.AudioContext||window.webkitAudioContext))return;
@@ -624,54 +633,33 @@ function beginReload(){
 }
 function setAim(on){
  isAiming=!!on&&activeTool==="RIFLE"&&!isReloading;
- camera.fov=isAiming?27:72;camera.updateProjectionMatrix();
+ camera.fov=isAiming?30:72;camera.updateProjectionMatrix();
  updateAmmoHud();
 }
 
-// Pointer lock first-person view. Click once to capture mouse; click again to use tool.
-renderer.domElement.addEventListener("click",()=>{if(!locked){renderer.domElement.requestPointerLock?.();return;}if(activeTool==="RIFLE")fire();});
-document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===renderer.domElement;});
+// First-person controls: click to capture mouse, left-click fires, right-click aims.
+renderer.domElement.addEventListener("click",()=>{if(!locked)renderer.domElement.requestPointerLock?.();});
+renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());
+renderer.domElement.addEventListener("mousedown",e=>{
+ if(!locked)return;
+ if(e.button===2)setAim(true);
+ if(e.button===0)fire();
+});
+document.addEventListener("mouseup",e=>{if(e.button===2)setAim(false);});
+document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===renderer.domElement;if(!locked)setAim(false);});
 document.addEventListener("mousemove",e=>{if(!locked)return;mouseYaw-=e.movementX*.0022;mousePitch-=e.movementY*.0018;mousePitch=THREE.MathUtils.clamp(mousePitch,-.65,.55);});
 document.addEventListener("keydown",e=>{startEngineAudio();if(e.code==="KeyG"&&!e.repeat&&boatMode){anchorDropped=!anchorDropped;anchorRig.visible=anchorDropped;if(anchorDropped){boatSpeed=0;anchorPosition=boat.position.clone();toast("ANCHOR DOWN — BOAT SECURED");}else{anchorPosition=null;toast("ANCHOR RETRIEVED");}}keys[e.code]=true;if(e.code==="Digit1"){activeTool="RIFLE";toast("RIFLE READY");updateHud();}if(e.code==="Digit2"){activeTool="BINOCULARS";setAim(false);toast("BINOCULARS READY");updateHud();}if(e.code==="KeyR"&&!e.repeat)beginReload();if(e.code==="KeyE"){boatMode=!boatMode;if(!boatMode){const side=1;const z=boat.position.z;const slope=(riverX(z+1)-riverX(z-1))/2;const n=Math.sqrt(1+slope*slope);player.x=riverX(z)+(slope/n)*side*(riverHalfWidth+31);player.z=z+(-1/n)*side*(riverHalfWidth+31);player.y=1.1;toast("ON THE GRAVEL BEACH — PRESS E NEAR THE BOAT TO BOARD");}else toast("BOARDED THE JET BOAT");}if(e.code==="Escape")document.exitPointerLock?.();});
 document.addEventListener("keyup",e=>keys[e.code]=false);
 function fire(){
- if(activeTool!=="RIFLE"||shotCooldown>0)return;shotCooldown=.65;
+ if(activeTool!=="RIFLE"||shotCooldown>0||isReloading)return;
+ if(rifleAmmo<=0){toast("MAGAZINE EMPTY — PRESS R TO RELOAD");return;}
+ shotCooldown=.55;rifleAmmo--;updateAmmoHud();
  const origin=camera.position.clone(),dir=new THREE.Vector3();camera.getWorldDirection(dir);raycaster.set(origin,dir);raycaster.far=180;
- const targets=[];animals.forEach(a=>{if(a.userData.alive) a.traverse(o=>{if(o.isMesh)targets.push(o);});});
+ const targets=[];animals.forEach(a=>{if(a.userData.alive)a.traverse(o=>{if(o.isMesh)targets.push(o);});});
  const hit=raycaster.intersectObjects(targets,false)[0];
- if(hit){const animal=hit.object.parent;let root=animal;while(root&&!root.userData.type)root=root.parent;if(root&&root.userData.alive){root.userData.hp--;const left=root.userData.hp;if(left<=0){root.userData.alive=false;root.visible=false;toast(root.userData.type+" DOWN — HARVEST SITE MARKED");}else{toast(root.userData.type+" HIT — "+left+" SHOTS REMAINING");}return;}}
+ if(hit){let root=hit.object;while(root&&!root.userData.type)root=root.parent;if(root&&root.userData.alive){root.userData.hp--;const left=root.userData.hp;if(left<=0){root.userData.alive=false;root.visible=false;toast(root.userData.type+" DOWN — HARVEST SITE MARKED");}else toast(root.userData.type+" HIT — "+left+" SHOTS REMAINING");return;}}
  toast("SHOT FIRED — TRACK THE ANIMAL");
 }
-
-const clock=new THREE.Clock();
-function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),time=clock.elapsedTime;
- shotCooldown=Math.max(0,shotCooldown-dt);
- bankBumpCooldown=Math.max(0,bankBumpCooldown-dt);
- const w=water.geometry.attributes.position;
- for(let i=0;i<w.count;i++){const x=w.getX(i),z=w.getZ(i);w.setY(i,baseY[i]+Math.sin(x*.12+z*.035+time*1.3)*.028+Math.cos(z*.08-time*.8)*.018);}
- w.needsUpdate=true;water.geometry.computeVertexNormals();
- const rainPos=rain.geometry.attributes.position;
- for(let i=0;i<rainPos.count;i++){let y=rainPos.getY(i)-dt*25;if(y<0)y=55+Math.random()*10;rainPos.setY(i,y);}
- rainPos.needsUpdate=true;
- for(const a of animals){
-  if(!a.userData.alive)continue;
-  const u=a.userData;u.phase+=dt*(u.type==="CARIBOU"?5.2:1.1);
-  const moving=u.type==="CARIBOU";
-  a.position.x=u.homeX+Math.sin(u.phase*.12)*4;
-  a.position.z=u.homeZ+Math.cos(u.phase*.12)*5;
-  a.rotation.y=Math.sin(u.phase*.12)*.18;
-  if(moving){
-   const gait=u.phase;
-   a.position.y=u.baseY+Math.abs(Math.sin(gait*2))*.13;
-   for(const leg of u.legPivots){
-    const offset=leg.front?0:Math.PI*.72;
-    const stride=Math.sin(gait+offset+(leg.side<0?Math.PI:0));
-    leg.pivot.rotation.x=stride*.62;
-    leg.knee.rotation.x=Math.max(0,-stride)*.9+.12;
-   }
-  }
- }
  if(boatMode){
   const throttle=anchorDropped?0:(keys.KeyW?1:0)-(keys.KeyS?1:0),steer=anchorDropped?0:(keys.KeyA?1:0)-(keys.KeyD?1:0);
   boatSpeed=anchorDropped?0:THREE.MathUtils.clamp(boatSpeed+throttle*dt*6.0,-4.5,15.65);if(!anchorDropped)boatSpeed*=Math.pow(.992,dt*60);if(anchorDropped&&anchorPosition){boat.position.x=anchorPosition.x;boat.position.z=anchorPosition.z;}
