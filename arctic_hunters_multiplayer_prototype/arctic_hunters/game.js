@@ -144,5 +144,8 @@ function animate(){
  }
  renderer.render(scene,camera);
 }
-updateHud();\nconst launchButton=document.querySelector("#launch");\nif(launchButton)launchButton.addEventListener("click",()=>{document.querySelector("#intro")?.classList.add("hidden");document.querySelector("#hud")?.classList.remove("hidden");toast("WELCOME TO THE CHIPP RIVER");renderer.domElement.requestPointerLock?.();});\nanimate();
+updateHud();
+const launchButton=document.querySelector("#launch");
+if(launchButton)launchButton.addEventListener("click",()=>{document.querySelector("#intro")?.classList.add("hidden");document.querySelector("#hud")?.classList.remove("hidden");toast("WELCOME TO THE CHIPP RIVER");renderer.domElement.requestPointerLock?.();});
+animate();
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
