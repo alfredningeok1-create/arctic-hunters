@@ -290,13 +290,49 @@ function makeJetBoat(){
   const bench=new THREE.Mesh(new THREE.BoxGeometry(2.65,.14,.48),deckMat);bench.position.set(0,.34,z);g.add(bench);
   const cushion=new THREE.Mesh(new THREE.BoxGeometry(2.4,.1,.39),seatMat);cushion.position.set(0,.46,z);g.add(cushion);
  }
- // Compact side console and windshield, positioned toward the stern like the reference.
- const console=new THREE.Mesh(new THREE.BoxGeometry(.72,.82,.58),insideMat);console.position.set(-.62,.72,1.9);g.add(console);
- const dash=new THREE.Mesh(new THREE.BoxGeometry(.63,.32,.055),motorMat);dash.position.set(-.62,1.14,1.58);g.add(dash);
- const wheel=new THREE.Mesh(new THREE.TorusGeometry(.24,.035,8,24),rubber);wheel.position.set(-.62,1.12,1.49);wheel.rotation.x=.35;g.add(wheel);
- const windshield=new THREE.Mesh(new THREE.BoxGeometry(1.15,.58,.045),new THREE.MeshStandardMaterial({color:0x9caaa6,transparent:true,opacity:.48,roughness:.18,metalness:.1}));
- windshield.position.set(-.62,1.45,1.57);g.add(windshield);
- const driverSeat=new THREE.Mesh(new THREE.BoxGeometry(.82,.16,.72),seatMat);driverSeat.position.set(.45,.52,2.65);g.add(driverSeat);
+ // Driver's helm: raised aluminum console, instrument panel and realistic steering wheel.
+ const helmX=-.62, helmZ=1.92;
+ const console=new THREE.Mesh(new THREE.BoxGeometry(.88,.98,.72),insideMat);
+ console.position.set(helmX,.78,helmZ);console.castShadow=true;g.add(console);
+ const consoleFace=new THREE.Mesh(new THREE.BoxGeometry(.82,.52,.075),motorMat);
+ consoleFace.position.set(helmX,1.27,1.58);consoleFace.rotation.x=-.12;g.add(consoleFace);
+ // Instrument cluster with several round analog gauges.
+ for(let i=0;i<3;i++){
+  const gx=helmX-.25+i*.25;
+  const gauge=new THREE.Mesh(new THREE.CylinderGeometry(.078,.078,.035,24),rubber);
+  gauge.rotation.x=Math.PI/2;gauge.position.set(gx,1.34,1.525);g.add(gauge);
+  const dial=new THREE.Mesh(new THREE.CircleGeometry(.061,24),new THREE.MeshStandardMaterial({color:0xd8d8ca,roughness:.5}));
+  dial.position.set(gx,1.34,1.503);g.add(dial);
+  const needle=new THREE.Mesh(new THREE.BoxGeometry(.009,.045,.008),new THREE.MeshStandardMaterial({color:0xb43e2d}));
+  needle.position.set(gx,1.35,1.493);needle.rotation.z=(i-1)*.38;g.add(needle);
+ }
+ // Tilted steering column and black three-spoke wheel with a padded center hub.
+ const column=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.48,12),motorAccent);
+ column.position.set(helmX,1.22,1.34);column.rotation.x=Math.PI/2-.48;g.add(column);
+ const wheel=new THREE.Group();wheel.position.set(helmX,1.38,1.18);wheel.rotation.x=.42;g.add(wheel);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(.29,.032,10,36),rubber);wheel.add(rim);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.075,20),motorAccent);
+ hub.rotation.x=Math.PI/2;wheel.add(hub);
+ for(let i=0;i<3;i++){
+  const spoke=new THREE.Mesh(new THREE.BoxGeometry(.035,.255,.045),motorAccent);
+  spoke.position.y=.125;spoke.rotation.z=i*Math.PI*2/3;wheel.add(spoke);
+ }
+ const hubCap=new THREE.Mesh(new THREE.CylinderGeometry(.047,.047,.082,20),rubber);
+ hubCap.rotation.x=Math.PI/2;hubCap.position.z=.018;wheel.add(hubCap);
+ // Clear, slightly tinted windshield on sturdy side supports.
+ const windshield=new THREE.Mesh(new THREE.BoxGeometry(1.2,.62,.045),new THREE.MeshStandardMaterial({color:0x9caaa6,transparent:true,opacity:.42,roughness:.16,metalness:.08,side:THREE.DoubleSide}));
+ windshield.position.set(helmX,1.65,1.58);g.add(windshield);
+ for(const side of [-1,1]){
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.7,8),motorAccent);
+  post.position.set(helmX+side*.57,1.58,1.58);g.add(post);
+ }
+ // Driver's padded swivel seat directly behind the wheel.
+ const seatPedestal=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.38,12),motorAccent);
+ seatPedestal.position.set(helmX,.59,2.48);g.add(seatPedestal);
+ const driverSeat=new THREE.Mesh(new THREE.BoxGeometry(.82,.18,.72),seatMat);
+ driverSeat.position.set(helmX,.82,2.55);g.add(driverSeat);
+ const seatBack=new THREE.Mesh(new THREE.BoxGeometry(.82,.62,.14),seatMat);
+ seatBack.position.set(helmX,1.12,2.88);seatBack.rotation.x=-.12;g.add(seatBack);
  // Yamaha-style outboard in dark graphite and silver to match the bronze hull colors.
  const mount=new THREE.Mesh(new THREE.BoxGeometry(.78,.28,.24),rubber);mount.position.set(0,.5,4.26);g.add(mount);
  const engine=new THREE.Group();engine.position.set(0,.68,4.34);g.add(engine);
