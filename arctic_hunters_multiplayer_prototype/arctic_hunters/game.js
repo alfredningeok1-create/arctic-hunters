@@ -517,8 +517,11 @@ function applyBulletHit(chosen,chosenType,impactPoint){
    setSealState(seal.userData.id,"shot");net?.send({type:"action",action:"shoot",target:seal.userData.id});
    toast(headshot?"HEADSHOT — ONE HIT — HARPOON READY":"SECOND BODY HIT — SEAL DOWN — HARPOON READY");
   }else{
-   const u=seal.userData;u.hitFleeUntil=performance.now()+60000;u.woundedEscape=true;u.stamina=100;u.staminaMax=100;u.staminaDrain=0;u.diveMode="submerge";u.diveStart=performance.now();u.diveDuration=60000;u.diveFromY=seal.position.y;u.nextDiveAt=u.diveStart+60000;u.woundedDive=true;seal.visible=false;sealDiveSplash(seal.position.x,seal.position.z,1.15);
-   toast("BODY HIT — SEAL FLEEING — HARPOON IT BEFORE IT DIVES");
+   // Keep a wounded seal visible and hittable so the player can land the
+   // required second body shot instead of it disappearing after one hit.
+   const u=seal.userData;u.woundedEscape=false;u.woundedDive=false;
+   seal.visible=true;
+   toast("BODY HIT — ONE MORE SHOT TO BRING THE SEAL DOWN");
   }
  }else{setWalrusState(chosen.userData.id,"shot");net?.send({type:"action",action:"shootWalrus",target:chosen.userData.id});toast("WALRUS DOWN — HIT CONFIRMED");}
 }
@@ -556,10 +559,9 @@ function updateBulletProjectiles(dt){
    };
    // Slightly forgiving head radius makes the small exposed head reliably hittable.
    testSealPart(seal.userData.head,.58,"sealHead");
-   // The torso can only be hit when it is actually visible during a dive.
-   if(seal.userData.submergedParts?.some(part=>part.visible)){
-    testSealPart(seal.userData.body,.92,"sealBody");
-   }
+   // Keep the torso hit volume active even while its rendered mesh is
+   // hidden below the surface, so surfaced seals can take body hits.
+   testSealPart(seal.userData.body,1.05,"sealBody");
   }
   for(const walrus of localWalruses)check(walrus,"walrus",1.05);
   if(chosen){scene.remove(b.mesh);liveBullets.splice(i,1);applyBulletHit(chosen,chosenType,impact);continue;}
