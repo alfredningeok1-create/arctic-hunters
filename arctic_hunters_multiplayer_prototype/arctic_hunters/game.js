@@ -66,11 +66,11 @@ for(let i=0;i<13;i++){
 
 // Winding river ribbon: only the channel is water; the tundra stays dry.
 function riverX(z){return Math.sin(z*.006)*43+Math.sin(z*.015)*11;}
-const riverSegments=260,riverHalfWidth=17,riverVerts=[],riverIndices=[];
+const riverSegments=260,riverHalfWidth=20,riverVerts=[],riverIndices=[];
 for(let i=0;i<=riverSegments;i++){
  const z=-520+(1040*i/riverSegments),x=riverX(z);
  const dx=(riverX(z+2)-riverX(z-2))/4,norm=Math.sqrt(1+dx*dx),nx=1/norm,nz=-dx/norm;
- const width=riverHalfWidth+Math.sin(z*.021)*2.2+Math.sin(z*.008)*3.0;
+ const width=riverHalfWidth+Math.sin(z*.021)*2.8+Math.sin(z*.008)*3.6;
  for(const side of [-1,1])riverVerts.push(x+nx*width*side,-.24,z+nz*width*side);
  if(i<riverSegments){const a=i*2;riverIndices.push(a,a+1,a+2,a+1,a+3,a+2);}
 }
@@ -79,7 +79,20 @@ riverGeo.setAttribute("position",new THREE.Float32BufferAttribute(riverVerts,3))
 riverGeo.setIndex(riverIndices);riverGeo.computeVertexNormals();
 const water=new THREE.Mesh(riverGeo,new THREE.MeshStandardMaterial({color:0x315e68,roughness:.22,metalness:.18,transparent:true,opacity:.94,side:THREE.DoubleSide}));
 water.position.y=0;
+
 water.receiveShadow=true;scene.add(water);
+
+// Deeper riverbed below the water surface, with a gently sloping shallow shelf.
+const bedVerts=[],bedIndices=[];
+for(let i=0;i<=riverSegments;i++){
+ const z=-520+(1040*i/riverSegments),x=riverX(z),dx=(riverX(z+2)-riverX(z-2))/4,n=Math.sqrt(1+dx*dx),nx=1/n,nz=-dx/n;
+ const width=riverHalfWidth+Math.sin(z*.021)*2.8+Math.sin(z*.008)*3.6;
+ for(const side of [-1,1])bedVerts.push(x+nx*width*side,-1.65,z+nz*width*side);
+ if(i<riverSegments){const a=i*2;bedIndices.push(a,a+2,a+1,a+1,a+2,a+3);}
+}
+const bedGeo=new THREE.BufferGeometry();bedGeo.setAttribute("position",new THREE.Float32BufferAttribute(bedVerts,3));bedGeo.setIndex(bedIndices);bedGeo.computeVertexNormals();
+const bedMesh=new THREE.Mesh(bedGeo,new THREE.MeshStandardMaterial({color:0x625f50,roughness:1,side:THREE.DoubleSide}));scene.add(bedMesh);
+
 
 // Eroded cut banks: steep exposed silt/clay faces, layered soil and undercut toes.
 const dirtFaceMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:THREE.DoubleSide});
@@ -162,6 +175,7 @@ function makeJetBoat(){
 const boat=makeJetBoat();boat.position.set(riverX(0),-.045,0);scene.add(boat);
 let boatMode=true,boatSpeed=0,heading=0,mouseYaw=0,mousePitch=0,locked=false,activeTool="RIFLE",shotCooldown=0;
 const keys={};
+let bankBumpCooldown=0;
 const player={x:boat.position.x+5,y:1.1,z:1.5};
 
 function makeAnimal(type,x,z){
@@ -210,6 +224,7 @@ const clock=new THREE.Clock();
 function animate(){
  requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),time=clock.elapsedTime;
  shotCooldown=Math.max(0,shotCooldown-dt);
+ bankBumpCooldown=Math.max(0,bankBumpCooldown-dt);
  const w=water.geometry.attributes.position;
  for(let i=0;i<w.count;i++){const x=w.getX(i),z=w.getY(i);w.setY(i,baseY[i]+Math.sin(x*.12+time*1.3)*.035+Math.cos(z*.08-time)*.025);}
  w.needsUpdate=true;water.geometry.computeVertexNormals();
@@ -222,7 +237,16 @@ function animate(){
   boatSpeed=THREE.MathUtils.clamp(boatSpeed+throttle*dt*4.2,-3.5,12);boatSpeed*=Math.pow(.985,dt*60);
   heading+=steer*dt*(.8+Math.abs(boatSpeed)*.075);
   boat.rotation.y=heading;
-  boat.position.x+=Math.sin(heading)*boatSpeed*dt;boat.position.z-=Math.cos(heading)*boatSpeed*dt;
+  const nextX=boat.position.x+Math.sin(heading)*boatSpeed*dt;
+  const nextZ=boat.position.z-Math.cos(heading)*boatSpeed*dt;
+  // Keep the hull inside the channel and bump it back from the bank on contact.
+  const localSlope=(riverX(nextZ+2)-riverX(nextZ-2))/4;
+  const crossTrack=Math.abs(nextX-riverX(nextZ))/Math.sqrt(1+localSlope*localSlope);
+  const bankWidth=riverHalfWidth+Math.sin(nextZ*.021)*2.8+Math.sin(nextZ*.008)*3.6;
+  if(crossTrack>bankWidth-2.4){
+   boatSpeed*=-.16;
+   if(bankBumpCooldown<=0){toast("BANK CONTACT — BACK UP AND STEER INTO THE CHANNEL");bankBumpCooldown=1.5;}
+  }else{boat.position.x=nextX;boat.position.z=nextZ;}
   boat.position.y=-.045+Math.sin(time*1.7)*.025;
   const target=new THREE.Vector3(boat.position.x+Math.sin(heading+mouseYaw)*.05,boat.position.y+2.35,boat.position.z-Math.cos(heading+mouseYaw)*.05);
   camera.position.lerp(target,1-Math.exp(-dt*8));
