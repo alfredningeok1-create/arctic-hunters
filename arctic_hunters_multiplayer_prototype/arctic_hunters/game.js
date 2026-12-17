@@ -171,16 +171,38 @@ water.position.y=0;
 
 water.receiveShadow=true;scene.add(water);
 
-// Deeper riverbed below the water surface, with a gently sloping shallow shelf.
+// Deeper, sculpted riverbed: shallow shelves at the margins drop into a deep central channel.
 const bedVerts=[],bedIndices=[];
+const bedProfile=[[-1,.20],[-.72,-1.25],[-.38,-3.8],[0,-5.4],[.38,-3.8],[.72,-1.25],[1,.20]];
 for(let i=0;i<=riverSegments;i++){
  const z=-520+(1040*i/riverSegments),x=riverX(z),dx=(riverX(z+2)-riverX(z-2))/4,n=Math.sqrt(1+dx*dx),nx=1/n,nz=-dx/n;
  const width=riverHalfWidth+Math.sin(z*.021)*2.8+Math.sin(z*.008)*3.6;
- for(const side of [-1,1])bedVerts.push(x+nx*width*side,-2.55,z+nz*width*side);
- if(i<riverSegments){const a=i*2;bedIndices.push(a,a+2,a+1,a+1,a+2,a+3);}
+ for(const [fraction,depth] of bedProfile){
+  const depthVariation=Math.sin(z*.017)*.22+Math.sin(z*.043)*.10;
+  bedVerts.push(x+nx*width*fraction,-.24+depth+depthVariation,z+nz*width*fraction);
+ }
+ if(i<riverSegments){for(let j=0;j<bedProfile.length-1;j++){const a=i*bedProfile.length+j,b=a+bedProfile.length;bedIndices.push(a,b,a+1,a+1,b,b+1);}}
 }
 const bedGeo=new THREE.BufferGeometry();bedGeo.setAttribute("position",new THREE.Float32BufferAttribute(bedVerts,3));bedGeo.setIndex(bedIndices);bedGeo.computeVertexNormals();
 const bedMesh=new THREE.Mesh(bedGeo,new THREE.MeshStandardMaterial({color:0x827b68,roughness:1,side:THREE.DoubleSide}));scene.add(bedMesh);
+
+// Continuous low gravel/sand bars run along both banks and blend into the tundra floodplain.
+const riverSandbarMat=new THREE.MeshStandardMaterial({color:0xa99a7b,roughness:1,side:THREE.DoubleSide});
+function makeRiverSandbar(side){
+ const verts=[],indices=[],steps=riverSegments;
+ for(let i=0;i<=steps;i++){
+  const z=-520+1040*i/steps,dx=(riverX(z+2)-riverX(z-2))/4,n=Math.sqrt(1+dx*dx),nx=1/n,nz=-dx/n;
+  const width=riverHalfWidth+Math.sin(z*.021)*2.8+Math.sin(z*.008)*3.6;
+  for(const offset of [.7,15,34]){
+   const ripple=Math.sin(z*.035+side)*.10+Math.sin(z*.081)*.045;
+   verts.push(riverX(z)+nx*side*(width+offset),-.48+ripple,z+nz*side*(width+offset));
+  }
+  if(i<steps){const a=i*3;indices.push(a,a+3,a+1,a+1,a+3,a+4,a+1,a+4,a+2,a+2,a+4,a+5);}
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const bar=new THREE.Mesh(geo,riverSandbarMat);bar.receiveShadow=true;bar.userData.walkableLanding=true;scene.add(bar);
+}
+makeRiverSandbar(-1);makeRiverSandbar(1);
 // Submerged rounded gravel and stones make the riverbed visible through the clear water.
 const riverStoneGeo=new THREE.DodecahedronGeometry(.34,1);
 const riverStoneMats=[0x827c6c,0xaaa08a,0x696b60,0x958b76].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
