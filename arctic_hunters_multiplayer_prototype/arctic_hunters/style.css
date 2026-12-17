@@ -38,3 +38,19 @@ header{position:fixed;z-index:4;top:22px;left:28px;right:28px;display:flex;justi
 
 /* Chipp River expedition identity and title screen */
 .brand span{color:#d2b47a}.panel{border-color:#b9a47a66}.panel h1 em{color:#d2b47a}.panel button{background:#c6a66e;color:#1b211b}.eyebrow{color:#d2b47a}.single-vessel{border-color:#c6a66e55}.single-vessel span{color:#d2b47a}
+
+/* First-person rifle ammunition and optic HUD */
+#ammoHud{position:fixed;right:26px;bottom:104px;z-index:5;min-width:190px;padding:10px 12px;background:rgba(7,20,22,.76);border:1px solid rgba(210,190,145,.5);color:#eee8d9;font:10px 'DM Mono',monospace;letter-spacing:.8px}
+#ammoHud span{display:block;color:#c9b88f;font-size:8px;margin-bottom:5px}
+#ammoHud b{font-size:17px;letter-spacing:1px}
+.reload-track{height:4px;background:#46504b;margin-top:8px;overflow:hidden}
+#reloadFill{display:block;height:100%;width:0;background:#c9b88f;transition:width .08s linear}
+#scopeOverlay{position:fixed;inset:0;z-index:6;display:none;align-items:center;justify-content:center;background:rgba(5,9,8,.25);pointer-events:none}
+#scopeOverlay.visible{display:flex}
+.scope-ring{width:min(76vw,76vh);height:min(76vw,76vh);border:3px solid rgba(12,16,14,.95);border-radius:50%;box-shadow:0 0 0 100vmax rgba(0,0,0,.72),inset 0 0 28px rgba(0,0,0,.5);position:relative;overflow:hidden;background:radial-gradient(circle,transparent 58%,rgba(0,0,0,.12) 100%)}
+.scope-cross-v,.scope-cross-h{position:absolute;background:rgba(20,25,22,.82);display:block}
+.scope-cross-v{width:1px;height:100%;left:50%;top:0}
+.scope-cross-h{height:1px;width:100%;top:50%;left:0}
+.scope-center{position:absolute;width:5px;height:5px;border:1px solid #1a211e;border-radius:50%;left:calc(50% - 3px);top:calc(50% - 3px)}
+#scopeOverlay small{position:absolute;bottom:7%;color:#e2e2d7;background:rgba(0,0,0,.5);padding:5px 8px;font:9px 'DM Mono',monospace;letter-spacing:1px}
+@media(max-width:650px){#ammoHud{right:12px;bottom:130px;min-width:155px}}
