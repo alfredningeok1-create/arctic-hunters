@@ -480,7 +480,7 @@ function animate(){
   const outboard=boat.children.find(o=>o.userData?.tillerPivot);
   if(outboard){outboard.rotation.y=steer*.28;outboard.userData.tillerPivot.rotation.y=steer*.62;}
   boat.rotation.y=heading;
-  const nextX=boat.position.x+Math.sin(heading)*boatSpeed*dt;
+  const nextX=boat.position.x-Math.sin(heading)*boatSpeed*dt;
   const nextZ=boat.position.z-Math.cos(heading)*boatSpeed*dt;
   // Keep the hull inside the channel and bump it back from the bank on contact.
   const localSlope=(riverX(nextZ+2)-riverX(nextZ-2))/4;
