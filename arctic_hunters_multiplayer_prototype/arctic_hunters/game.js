@@ -184,6 +184,44 @@ function spawnReplacementSeal(){
 }
 const INITIAL_SEAL_POPULATION=8;
 for(let i=0;i<INITIAL_SEAL_POPULATION;i++)spawnReplacementSeal();
+// Beluga pods: rounded white bodies, bulbous melons, small pectoral flippers and tail flukes.
+const localBelugas=[];
+function makeBeluga(x,z,id){
+ const g=new THREE.Group();
+ const white=new THREE.MeshStandardMaterial({color:0xe9e9df,roughness:.78});
+ const pale=new THREE.MeshStandardMaterial({color:0xd5ddd8,roughness:.84});
+ const dark=new THREE.MeshStandardMaterial({color:0x172326,roughness:.5});
+ const body=new THREE.Mesh(new THREE.SphereGeometry(1,32,22),white);
+ body.scale.set(.78,.78,2.05);body.position.y=0;body.castShadow=true;g.add(body);
+ const melon=new THREE.Mesh(new THREE.SphereGeometry(.66,28,20),white);
+ melon.scale.set(1,.9,.9);melon.position.set(0,.22,1.55);g.add(melon);
+ const beak=new THREE.Mesh(new THREE.SphereGeometry(.28,20,14),pale);
+ beak.scale.set(.82,.62,1.05);beak.position.set(0,-.02,2.02);g.add(beak);
+ const mouth=new THREE.Mesh(new THREE.TorusGeometry(.19,.018,6,20,Math.PI),dark);
+ mouth.position.set(0,-.16,2.18);mouth.rotation.x=Math.PI/2;g.add(mouth);
+ const eyes=[];
+ for(const side of [-1,1]){
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),dark);
+  eye.position.set(side*.57,.28,1.78);g.add(eye);eyes.push(eye);
+  const flipper=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),pale);
+  flipper.scale.set(.48,.14,1.05);flipper.position.set(side*.72,-.28,.25);flipper.rotation.y=side*.18;g.add(flipper);
+ }
+ const tailRoot=new THREE.Group();tailRoot.position.set(0,0,-1.82);g.add(tailRoot);
+ const fluke=new THREE.Mesh(new THREE.SphereGeometry(.52,18,12),white);
+ fluke.scale.set(1.9,.12,.48);fluke.position.set(0,0,-.28);tailRoot.add(fluke);
+ for(const side of [-1,1]){
+  const lobe=new THREE.Mesh(new THREE.SphereGeometry(.34,16,10),white);
+  lobe.scale.set(1.35,.12,.62);lobe.position.set(side*.48,0,-.3);lobe.rotation.y=side*.25;tailRoot.add(lobe);
+ }
+ g.position.set(x,-.72,z);
+ g.userData={id,body,tailRoot,eyes,phase:Math.random()*Math.PI*2,speed:.85+Math.random()*.35,turn:Math.random()*6.28};
+ scene.add(g);localBelugas.push(g);return g;
+}
+const belugaPodStarts=[[-12,-128],[-132,18],[18,132],[132,-18]];
+for(let pod=0;pod<4;pod++){
+ const c=belugaPodStarts[pod];
+ for(let j=0;j<3;j++)makeBeluga(c[0]+(j-1)*5,c[1]+(j%2?4:-4),"beluga-"+pod+"-"+j);
+}
 const localWalruses=[],walrusMeshes=new Map();
 function makeWalrus(x,z,id){
  const g=new THREE.Group(),skin=new THREE.MeshStandardMaterial({color:0x76513d,roughness:.94}),muzzleMat=new THREE.MeshStandardMaterial({color:0x543c32,roughness:1}),ivory=new THREE.MeshStandardMaterial({color:0xe7ddc8,roughness:.42}),eyeMat=new THREE.MeshStandardMaterial({color:0x111414});
@@ -701,6 +739,20 @@ function animate(t){
   if(towTarget&&towTarget.visible&&towTarget.userData.towEnd){const delta=towTarget.userData.towEnd.clone().sub(towTarget.position),distance=delta.length();if(distance>.18){const step=Math.min(distance,dt*2.6);towTarget.position.addScaledVector(delta.normalize(),step);towTarget.rotation.y=Math.atan2(delta.x,delta.z);towTarget.position.y=-.12+Math.sin(t*.003)*.035;}else{towTarget.position.copy(towTarget.userData.towEnd);towTarget.position.y=-.04;}}
   waterMat.color.setHSL(.53,.42,.205+Math.sin(t*.0004)*.012);
   for(const ice of iceFields){if(ice.group){const driftWave=Math.sin(t*.00012+ice.phase)*.006;ice.group.position.x+=ice.driftX*dt+driftWave*dt;ice.group.position.z+=ice.driftZ*dt+Math.cos(t*.0001+ice.phase)*.004*dt;ice.x=ice.group.position.x;ice.z=ice.group.position.z;ice.group.position.y=Math.sin(t*.00045+ice.phase)*.035;ice.group.rotation.z=Math.sin(t*.0003+ice.phase)*.003;ice.group.rotation.x=Math.cos(t*.00034+ice.phase)*.002;ice.group.rotation.y+=Math.sin(t*.00009+ice.phase)*.000004;}}
+  for(const whale of localBelugas){
+   const u=whale.userData,dx=boat.position.x-whale.position.x,dz=boat.position.z-whale.position.z,dist=Math.hypot(dx,dz);
+   u.turn+=dt*(dist<28?1.05:.12);
+   const heading=Math.atan2(-dx,-dz)+Math.sin(u.turn+u.phase)*.22;
+   whale.rotation.y=heading;
+   const swim=u.speed*(dist<28?1.25:1);
+   whale.position.x+=Math.sin(heading)*swim*dt;
+   whale.position.z+=Math.cos(heading)*swim*dt;
+   whale.position.y=-.72+oceanWave(whale.position.x,whale.position.z,t)*.025+Math.sin(t*.001+u.phase)*.025;
+   whale.rotation.x=Math.sin(t*.0012+u.phase)*.025;
+   whale.rotation.z=Math.cos(t*.0009+u.phase)*.018;
+   u.tailRoot.rotation.x=Math.sin(t*.004+u.phase)*.22;
+   u.tailRoot.rotation.z=Math.sin(t*.002+u.phase)*.07;
+  }
   for(const w of localWalruses){const u=w.userData;if(u.state!=="swimming")continue;w.position.y=u.baseY+oceanWave(w.position.x,w.position.z,t)*.035+Math.sin(t*.0008+u.phase)*.018;w.rotation.z=Math.sin(t*.00065+u.phase)*.018;w.rotation.x=Math.cos(t*.00055+u.phase)*.012;u.head.rotation.x=Math.sin(t*.0007+u.phase)*.035;u.flippers.forEach((f,i)=>{f.rotation.z=Math.sin(t*.001+u.phase+i)*.035;});}
   for(const s of localSeals){
    const u=s.userData;
