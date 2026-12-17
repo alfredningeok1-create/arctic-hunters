@@ -491,17 +491,20 @@ const keys={};
  const rifleRubberMat=new THREE.MeshStandardMaterial({color:0x101516,roughness:.86});
  const rifleLensMat=new THREE.MeshStandardMaterial({color:0x263f45,metalness:.35,roughness:.16});
  function riflePart(geo,mat,pos,rot){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;rifleRig.add(m);return m;}
- riflePart(new THREE.BoxGeometry(.19,.19,.82),rifleStockMat,[.37,-.34,-.55],[.06,0,0]);
- riflePart(new THREE.BoxGeometry(.205,.205,.32),rifleStockMat,[.37,-.34,-.99],[.02,0,0]);
- riflePart(new THREE.BoxGeometry(.18,.17,.55),rifleStockMat,[.37,-.34,-1.40]);
- riflePart(new THREE.BoxGeometry(.195,.045,.34),rifleStockDark,[.37,-.442,-.58]);
- riflePart(new THREE.BoxGeometry(.135,.145,.48),rifleMetalMat,[.37,-.245,-.94]);
+ riflePart(new THREE.BoxGeometry(.145,.14,.78),rifleStockMat,[.37,-.34,-.55],[.06,0,0]);
+ riflePart(new THREE.BoxGeometry(.15,.15,.30),rifleStockMat,[.37,-.34,-.99],[.02,0,0]);
+ riflePart(new THREE.BoxGeometry(.135,.13,.52),rifleStockMat,[.37,-.34,-1.40]);
+ riflePart(new THREE.BoxGeometry(.15,.032,.30),rifleStockDark,[.37,-.442,-.58]);
+ riflePart(new THREE.BoxGeometry(.105,.11,.45),rifleMetalMat,[.37,-.245,-.94]);
  riflePart(new THREE.CylinderGeometry(.025,.025,.22,12),rifleMetalMat,[.285,-.20,-.84],[0,0,Math.PI/2]);
  riflePart(new THREE.SphereGeometry(.045,12,10),rifleMetalMat,[.18,-.20,-.84]);
  riflePart(new THREE.TorusGeometry(.095,.012,8,18),rifleMetalMat,[.37,-.36,-.90],[Math.PI/2,0,0]);
  riflePart(new THREE.BoxGeometry(.105,.18,.17),rifleMetalMat,[.37,-.42,-.91]);
- riflePart(new THREE.CylinderGeometry(.035,.043,1.35,16),rifleMetalMat,[.37,-.235,-1.88],[Math.PI/2,0,0]);
- riflePart(new THREE.CylinderGeometry(.043,.043,.09,16),rifleMetalMat,[.37,-.235,-2.57],[Math.PI/2,0,0]);
+ riflePart(new THREE.CylinderGeometry(.025,.029,1.35,16),rifleMetalMat,[.37,-.235,-1.88],[Math.PI/2,0,0]);
+ riflePart(new THREE.CylinderGeometry(.029,.029,.09,16),rifleMetalMat,[.37,-.235,-2.57],[Math.PI/2,0,0]);
+ // Simple dark suppressor prop for the in-game rifle model (visual only).
+ riflePart(new THREE.CylinderGeometry(.043,.043,.38,20),rifleRubberMat,[.37,-.235,-2.79],[Math.PI/2,0,0]);
+ riflePart(new THREE.CylinderGeometry(.047,.047,.045,20),rifleMetalMat,[.37,-.235,-2.99],[Math.PI/2,0,0]);
  riflePart(new THREE.BoxGeometry(.035,.085,.075),rifleMetalMat,[.37,-.17,-2.42]);
  riflePart(new THREE.CylinderGeometry(.062,.062,.60,20),rifleMetalMat,[.37,-.095,-1.02],[Math.PI/2,0,0]);
  riflePart(new THREE.CylinderGeometry(.105,.075,.20,20),rifleMetalMat,[.37,-.095,-1.34],[Math.PI/2,0,0]);
@@ -510,7 +513,7 @@ const keys={};
  riflePart(new THREE.CylinderGeometry(.052,.052,.13,16),rifleMetalMat,[.37,.015,-1.02]);
  riflePart(new THREE.CylinderGeometry(.065,.065,.08,16),rifleRubberMat,[.37,.015,-1.02]);
  riflePart(new THREE.CircleGeometry(.075,24),rifleLensMat,[.37,-.095,-.595]);
- rifleRig.scale.setScalar(1.65);
+ rifleRig.scale.setScalar(1.38);
  rifleRig.position.set(.42,-.43,-.28);
  rifleRig.visible=true;
 
