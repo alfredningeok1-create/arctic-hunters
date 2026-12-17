@@ -26,7 +26,7 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(1100,1100),mats.tundra);grou
 ground.receiveShadow=true;scene.add(ground);
 
 // Broad North Slope river bluffs: irregular tundra terraces rising above the floodplain.
-const bluffMat=new THREE.MeshStandardMaterial({color:0x77775a,roughness:1,vertexColors:true});
+const bluffMat=new THREE.MeshStandardMaterial({color:0x77775a,roughness:1,vertexColors:true,side:THREE.DoubleSide});
 const bluffTopMat=new THREE.MeshStandardMaterial({color:0x62694e,roughness:1});
 const landObstacles=[];
 function makeBluff(cx,cz,rx,rz,height,seed){
@@ -60,10 +60,11 @@ for(let i=0;i<13;i++){
  for(const side of [-1,1]){
   // Leave the launch/landing reach open: the first beaches must not sit inside a bluff.
   const nearLanding=Math.abs(z)<175;
-  const offset=nearLanding?148+Math.random()*28:92+Math.random()*48;
-  const rx=nearLanding?34+Math.random()*12:48+Math.random()*34;
-  const rz=nearLanding?38+Math.random()*14:58+Math.random()*28;
-  makeBluff(riverX(z)+side*offset,z+(Math.random()-.5)*28,rx,rz,nearLanding?3.5+Math.random()*2.5:5+Math.random()*9,i*2+(side>0?1:0));
+  // Keep the launch reach open and low; larger bluffs begin farther back from the beach.
+  const offset=nearLanding?205+Math.random()*28:108+Math.random()*55;
+  const rx=nearLanding?25+Math.random()*10:42+Math.random()*32;
+  const rz=nearLanding?28+Math.random()*12:52+Math.random()*30;
+  makeBluff(riverX(z)+side*offset,z+(Math.random()-.5)*28,rx,rz,nearLanding?1.6+Math.random()*1.2:4+Math.random()*7,i*2+(side>0?1:0));
  }
 }
 
@@ -80,7 +81,7 @@ function makeLandingBeach(side){
  for(let i=0;i<=segments;i++){
   const z=-105+210*i/segments;
   const dx=(riverX(z+1)-riverX(z-1))/2,n=Math.sqrt(1+dx*dx),nx=1/n,nz=-dx/n;
-  for(const across of [23,59]){
+  for(const across of [21,88]){
    verts.push(riverX(z)+nx*side*across,-.405,z+nz*side*across);
   }
   if(i<segments){const a=i*2;indices.push(a,a+2,a+1,a+1,a+2,a+3);}
@@ -97,7 +98,7 @@ const beachPebbles=beachPebbleMats.map(mat=>new THREE.InstancedMesh(beachPebbleG
 const pebbleCounts=[0,0,0],pebbleDummy=new THREE.Object3D();
 for(let i=0;i<380;i++){
  const z=-100+Math.random()*200,side=Math.random()<.5?-1:1;
- const across=26+Math.random()*30,dx=(riverX(z+1)-riverX(z-1))/2,n=Math.sqrt(1+dx*dx);
+ const across=25+Math.random()*58,dx=(riverX(z+1)-riverX(z-1))/2,n=Math.sqrt(1+dx*dx);
  const x=riverX(z)+side*(across/n),zz=z-side*(dx/n)*across;
  const type=Math.floor(Math.random()*3),scale=.35+Math.random()*1.15;
  pebbleDummy.position.set(x,-.27+scale*.035,zz);pebbleDummy.rotation.set(Math.random()*.3,Math.random()*Math.PI,Math.random()*.3);
