@@ -309,7 +309,7 @@ function makeJetBoat(){
  // Tilted steering column and black three-spoke wheel with a padded center hub.
  const column=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.48,12),motorAccent);
  column.position.set(helmX,1.22,1.34);column.rotation.x=Math.PI/2-.48;g.add(column);
- const wheel=new THREE.Group();wheel.position.set(helmX,1.38,1.18);wheel.rotation.x=.42;g.add(wheel);
+ const wheel=new THREE.Group();wheel.position.set(helmX,1.38,1.18);wheel.rotation.set(.42,Math.PI,0);g.add(wheel);
  const rim=new THREE.Mesh(new THREE.TorusGeometry(.29,.032,10,36),rubber);wheel.add(rim);
  const wheelHub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.075,20),motorAccent);
  wheelHub.rotation.x=Math.PI/2;wheel.add(wheelHub);
