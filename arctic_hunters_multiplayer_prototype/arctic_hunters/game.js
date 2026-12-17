@@ -18,8 +18,6 @@ const mats={
  moss:new THREE.MeshStandardMaterial({color:0x59684b,roughness:1}),
  gravel:new THREE.MeshStandardMaterial({color:0x8c8876,roughness:1}),
  water:new THREE.MeshStandardMaterial({color:0x345e65,roughness:.3,metalness:.12}),
- willow:new THREE.MeshStandardMaterial({color:0x53664b,roughness:1}),
- trunk:new THREE.MeshStandardMaterial({color:0x625b49,roughness:1}),
  aluminum:new THREE.MeshStandardMaterial({color:0xaab8b8,metalness:.68,roughness:.35}),
  dark:new THREE.MeshStandardMaterial({color:0x263238,roughness:.75}),
  orange:new THREE.MeshStandardMaterial({color:0xc4773d,roughness:.65})
@@ -148,8 +146,7 @@ function makeBar(z,len=35,width=9){
 }
 for(let z=-430;z<470;z+=75)makeBar(z,22+Math.random()*25,6+Math.random()*8);
 
-// Flat coastal tundra, distant low ridges, willow thickets and sparse spruce.
-// Removed oversized foreground willow trees to keep the riverbanks open and unobstructed.
+// Open treeless coastal tundra and distant natural ridgelines. All foreground vegetation is removed.
 for(let i=0;i<14;i++){const ridge=new THREE.Mesh(new THREE.ConeGeometry(55+Math.random()*70,18+Math.random()*22,5),new THREE.MeshStandardMaterial({color:0x777f78,roughness:1}));ridge.position.set((i-7)*125,-.4,-480-Math.random()*70);ridge.rotation.y=Math.random()*Math.PI;scene.add(ridge);}
 
 // Broad braided-river floodplain: gravel flats and bars frame the channels.
@@ -211,7 +208,7 @@ for(let i=0;i<34;i++){
  const mountain=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),new THREE.MeshStandardMaterial({color:i%3===0?0x69756f:0x53665d,roughness:1}));
  mountain.position.set(x,12-h*.18,z);mountain.rotation.z=(Math.random()-.5)*.16;scene.add(mountain);
 }
-// Removed dense oversized distant tree meshes; distant hills remain visible without giant tree silhouettes.
+// No spruce or tree meshes are generated in the distance; only the low mountain ridgeline remains.
 
 
 // Aluminum river jet boat with bench seats, console, windshield and jet unit.
