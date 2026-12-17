@@ -149,12 +149,7 @@ function makeBar(z,len=35,width=9){
 for(let z=-430;z<470;z+=75)makeBar(z,22+Math.random()*25,6+Math.random()*8);
 
 // Flat coastal tundra, distant low ridges, willow thickets and sparse spruce.
-for(let i=0;i<230;i++){
- const z=(Math.random()-.5)*980,x=riverX(z)+(Math.random()<.5?-1:1)*(42+Math.random()*115);
- const h=1.3+Math.random()*2.7;
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.08,.17,h,6),mats.trunk);trunk.position.set(x,-.65+h/2,z);trunk.castShadow=true;scene.add(trunk);
- const crown=new THREE.Mesh(new THREE.SphereGeometry(1,8,7),mats.willow);crown.scale.set(.9+Math.random(),.65+Math.random()*.5,.9+Math.random());crown.position.set(x,-.65+h+.25,z);crown.castShadow=true;scene.add(crown);
-}
+// Removed oversized foreground willow trees to keep the riverbanks open and unobstructed.
 for(let i=0;i<14;i++){const ridge=new THREE.Mesh(new THREE.ConeGeometry(55+Math.random()*70,18+Math.random()*22,5),new THREE.MeshStandardMaterial({color:0x777f78,roughness:1}));ridge.position.set((i-7)*125,-.4,-480-Math.random()*70);ridge.rotation.y=Math.random()*Math.PI;scene.add(ridge);}
 
 // Broad braided-river floodplain: gravel flats and bars frame the channels.
@@ -216,14 +211,7 @@ for(let i=0;i<34;i++){
  const mountain=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),new THREE.MeshStandardMaterial({color:i%3===0?0x69756f:0x53665d,roughness:1}));
  mountain.position.set(x,12-h*.18,z);mountain.rotation.z=(Math.random()-.5)*.16;scene.add(mountain);
 }
-for(let i=0;i<520;i++){
- const z=-600+Math.random()*130,x=-650+Math.random()*1300;
- const h=5+Math.random()*13;
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.3,h*.55,6),mats.trunk);
- trunk.position.set(x,-.55+h*.27,z);scene.add(trunk);
- const crown=new THREE.Mesh(new THREE.ConeGeometry(1.8+Math.random()*2.4,h,7),new THREE.MeshStandardMaterial({color:Math.random()>.5?0x304b3e:0x405744,roughness:1}));
- crown.position.set(x,-.55+h*.72,z);crown.castShadow=true;scene.add(crown);
-}
+// Removed dense oversized distant tree meshes; distant hills remain visible without giant tree silhouettes.
 
 
 // Aluminum river jet boat with bench seats, console, windshield and jet unit.
