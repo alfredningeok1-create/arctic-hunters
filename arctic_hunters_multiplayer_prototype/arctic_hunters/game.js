@@ -106,7 +106,8 @@ for(let i=0;i<9;i++){
  const z=-420+i*105,side=i%2===0?1:-1,offset=side*(11.5+(i%3)*1.2),x=riverX(z)+offset;
  const length=13+(i%3)*3,width=5.5+(i%2)*1.4;
  const shoal=new THREE.Mesh(new THREE.SphereGeometry(1,18,10),shoalMat);
- shoal.scale.set(width,.19,length);shoal.position.set(x,-.39,z);
+ // Keep gravel bars well below the waterline so they never form dry blockages.
+ shoal.scale.set(width,.10,length);shoal.position.set(x,-1.02,z);
  shoal.rotation.y=-Math.atan((riverX(z+5)-riverX(z-5))/10);scene.add(shoal);
  shallowZones.push({z,offset:Math.abs(offset),length,width:width+1.7});
 }
@@ -535,8 +536,9 @@ function animate(){
   const bankWidth=riverHalfWidth+Math.sin(nextZ*.021)*2.8+Math.sin(nextZ*.008)*3.6;
   const shoalHit=shallowZones.find(zone=>Math.abs(nextZ-zone.z)<zone.length&&Math.abs(crossTrack-zone.offset)<zone.width);
   if(shoalHit){
-   boatSpeed*=.88;
-   if(bankBumpCooldown<=0){toast("SHALLOW GRAVEL BAR — STEER TOWARD THE DEEP CHANNEL");bankBumpCooldown=2.0;}
+   // Shallow water is passable; only add a tiny drag instead of trapping the hull.
+   boatSpeed*=.995;
+   if(bankBumpCooldown<=0){toast("SHALLOW WATER — REDUCE SPEED");bankBumpCooldown=3.0;}
   }
   if(crossTrack>bankWidth-2.4){
    boatSpeed*=-.16;
