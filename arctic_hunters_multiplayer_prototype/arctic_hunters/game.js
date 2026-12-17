@@ -311,6 +311,8 @@ function makeJetBoat(){
   const blade=new THREE.Mesh(new THREE.BoxGeometry(.055,.42,.09),motorAccent);
   blade.position.set(0,-.81,.23);blade.rotation.z=i*Math.PI*2/3;engine.add(blade);
  }
+ // Increase overall footprint while preserving the established hull shape and details.
+ g.scale.set(1.2,1,1.24);
  return g;
 }
 const boat=makeJetBoat();boat.position.set(riverX(0),-.045,0);scene.add(boat);
