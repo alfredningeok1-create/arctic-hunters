@@ -290,14 +290,17 @@ function makeJetBoat(){
   const bench=new THREE.Mesh(new THREE.BoxGeometry(2.65,.14,.48),deckMat);bench.position.set(0,.34,z);g.add(bench);
   const cushion=new THREE.Mesh(new THREE.BoxGeometry(2.4,.1,.39),seatMat);cushion.position.set(0,.46,z);g.add(cushion);
  }
- // Open stern tiller station: console and steering wheel removed.
- // Operator seat sits to port of the tiller, close enough to reach the grip.
- const tillerSeat=new THREE.Mesh(new THREE.BoxGeometry(.78,.16,.66),seatMat);
- tillerSeat.position.set(-.62,.62,2.78);g.add(tillerSeat);
- const tillerSeatBack=new THREE.Mesh(new THREE.BoxGeometry(.78,.48,.13),seatMat);
- tillerSeatBack.position.set(-.62,.91,3.08);g.add(tillerSeatBack);
- const seatBase=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,.42,12),motorAccent);
- seatBase.position.set(-.62,.39,2.78);g.add(seatBase);
+ // Simple open stern bench seat, mounted directly to the rear of the boat.
+ // No backrest: the tiller operator sits beside the outboard with a clear deck.
+ const tillerSeat=new THREE.Mesh(new THREE.BoxGeometry(1.05,.16,.52),seatMat);
+ tillerSeat.position.set(-.62,.68,3.18);g.add(tillerSeat);
+ // Aluminum mounting brackets connect the seat to the rear transom/deck.
+ for(const side of [-1,1]){
+  const bracket=new THREE.Mesh(new THREE.BoxGeometry(.075,.38,.10),motorAccent);
+  bracket.position.set(-.62+side*.39,.48,3.34);g.add(bracket);
+  const foot=new THREE.Mesh(new THREE.BoxGeometry(.18,.055,.22),motorAccent);
+  foot.position.set(-.62+side*.39,.28,3.30);g.add(foot);
+ }
  // Yamaha-style outboard in dark graphite and silver to match the bronze hull colors.
  const mount=new THREE.Mesh(new THREE.BoxGeometry(.78,.28,.24),rubber);mount.position.set(0,.5,4.26);g.add(mount);
  const engine=new THREE.Group();engine.position.set(0,.68,4.34);g.add(engine);
