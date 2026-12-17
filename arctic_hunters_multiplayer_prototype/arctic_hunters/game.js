@@ -331,6 +331,31 @@ function makeJetBoat(){
 const boat=makeJetBoat();boat.position.set(riverX(0),-.045,0);scene.add(boat);
 let boatMode=true,boatSpeed=0,heading=0,mouseYaw=0,mousePitch=0,locked=false,activeTool="RIFLE",shotCooldown=0;
 const keys={};
+// Procedural Yamaha-style jet-outboard audio. Audio starts on the first user key press.
+let engineAudio=null;
+function startEngineAudio(){
+ if(engineAudio||!(window.AudioContext||window.webkitAudioContext))return;
+ const Ctx=window.AudioContext||window.webkitAudioContext,ctx=new Ctx();
+ const master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);
+ const filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=520;filter.Q.value=.7;filter.connect(master);
+ const fundamental=ctx.createOscillator();fundamental.type="sawtooth";fundamental.frequency.value=58;fundamental.connect(filter);fundamental.start();
+ const exhaust=ctx.createOscillator();exhaust.type="square";exhaust.frequency.value=29;const exhaustGain=ctx.createGain();exhaustGain.gain.value=.16;exhaust.connect(exhaustGain);exhaustGain.connect(filter);exhaust.start();
+ const pulse=ctx.createOscillator();pulse.type="triangle";pulse.frequency.value=116;const pulseGain=ctx.createGain();pulseGain.gain.value=.08;pulse.connect(pulseGain);pulseGain.connect(filter);pulse.start();
+ engineAudio={ctx,master,fundamental,exhaust,pulse,filter};
+}
+function updateEngineAudio(){
+ if(!engineAudio)return;
+ const {ctx,master,fundamental,exhaust,pulse,filter}=engineAudio;
+ const speed=Math.min(1,Math.abs(boatSpeed)/15.65);
+ const throttle=keys.KeyW?1:keys.KeyS?.35:.12;
+ const rpm=58+speed*92+throttle*24;
+ fundamental.frequency.setTargetAtTime(rpm,ctx.currentTime,.12);
+ exhaust.frequency.setTargetAtTime(rpm*.5,ctx.currentTime,.12);
+ pulse.frequency.setTargetAtTime(rpm*2,ctx.currentTime,.12);
+ filter.frequency.setTargetAtTime(430+speed*1550,ctx.currentTime,.15);
+ master.gain.setTargetAtTime(boatMode?.035+speed*.12:0,ctx.currentTime,.18);
+}
+
 let bankBumpCooldown=0;
 const player={x:boat.position.x+5,y:1.1,z:1.5};
 
@@ -433,7 +458,7 @@ function updateHud(){document.querySelector("#vesselName").textContent="SEAARK F
 renderer.domElement.addEventListener("click",()=>{if(!locked){renderer.domElement.requestPointerLock?.();return;}if(activeTool==="RIFLE")fire();});
 document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===renderer.domElement;});
 document.addEventListener("mousemove",e=>{if(!locked)return;mouseYaw-=e.movementX*.0022;mousePitch-=e.movementY*.0018;mousePitch=THREE.MathUtils.clamp(mousePitch,-.65,.55);});
-document.addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="Digit1"){activeTool="RIFLE";toast("RIFLE READY");updateHud();}if(e.code==="Digit2"){activeTool="BINOCULARS";toast("BINOCULARS READY");updateHud();}if(e.code==="KeyE"){boatMode=!boatMode;toast(boatMode?"BOARDED THE JET BOAT":"ON FOOT — PRESS E TO BOARD");}if(e.code==="Escape")document.exitPointerLock?.();});
+document.addEventListener("keydown",e=>{startEngineAudio();keys[e.code]=true;if(e.code==="Digit1"){activeTool="RIFLE";toast("RIFLE READY");updateHud();}if(e.code==="Digit2"){activeTool="BINOCULARS";toast("BINOCULARS READY");updateHud();}if(e.code==="KeyE"){boatMode=!boatMode;toast(boatMode?"BOARDED THE JET BOAT":"ON FOOT — PRESS E TO BOARD");}if(e.code==="Escape")document.exitPointerLock?.();});
 document.addEventListener("keyup",e=>keys[e.code]=false);
 function fire(){
  if(activeTool!=="RIFLE"||shotCooldown>0)return;shotCooldown=.65;
@@ -475,7 +500,8 @@ function animate(){
  }
  if(boatMode){
   const throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0),steer=(keys.KeyA?1:0)-(keys.KeyD?1:0);
-  boatSpeed=THREE.MathUtils.clamp(boatSpeed+throttle*dt*4.2,-3.5,12);boatSpeed*=Math.pow(.985,dt*60);
+  boatSpeed=THREE.MathUtils.clamp(boatSpeed+throttle*dt*6.0,-4.5,15.65);boatSpeed*=Math.pow(.992,dt*60);
+  updateEngineAudio();
   heading+=steer*dt*(.8+Math.abs(boatSpeed)*.075);
   const outboard=boat.children.find(o=>o.userData?.tillerPivot);
   if(outboard){outboard.rotation.y=steer*.28;outboard.userData.tillerPivot.rotation.y=steer*.62;}
