@@ -157,6 +157,75 @@ for(let i=0;i<230;i++){
 }
 for(let i=0;i<14;i++){const ridge=new THREE.Mesh(new THREE.ConeGeometry(55+Math.random()*70,18+Math.random()*22,5),new THREE.MeshStandardMaterial({color:0x777f78,roughness:1}));ridge.position.set((i-7)*125,-.4,-480-Math.random()*70);ridge.rotation.y=Math.random()*Math.PI;scene.add(ridge);}
 
+// Broad braided-river floodplain: gravel flats and bars frame the channels.
+{
+ const verts=[],indices=[],steps=220;
+ for(let i=0;i<=steps;i++){
+  const z=-520+1040*i/steps,x=riverX(z),dx=(riverX(z+2)-riverX(z-2))/4,n=Math.sqrt(1+dx*dx),nx=1/n,nz=-dx/n;
+  const width=92+Math.sin(z*.013)*12+Math.sin(z*.037)*5;
+  verts.push(x-nx*width,-.605,z-nz*width,x+nx*width,-.605,z+nz*width);
+  if(i<steps){const a=i*2;indices.push(a,a+2,a+1,a+1,a+2,a+3);}
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const flat=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x77766e,roughness:1,side:THREE.DoubleSide}));
+ flat.receiveShadow=true;scene.add(flat);
+}
+// Secondary braided channels cut through the gravel flats; these are narrow shallow runs.
+function addBraidedChannel(start,end,side,offset,width){
+ const verts=[],indices=[],steps=90;
+ for(let i=0;i<=steps;i++){
+  const z=start+(end-start)*i/steps,x=riverX(z)+side*(offset+Math.sin(z*.027)*7),dx=(riverX(z+2)-riverX(z-2))/4;
+  const n=Math.sqrt(1+dx*dx),nx=1/n,nz=-dx/n,w=width+Math.sin(z*.09)*1.8;
+  verts.push(x-nx*w,-.31,z-nz*w,x+nx*w,-.31,z+nz*w);
+  if(i<steps){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x486b70,roughness:.28,metalness:.08,transparent:true,opacity:.9,side:THREE.DoubleSide}));
+ mesh.receiveShadow=true;scene.add(mesh);
+}
+addBraidedChannel(-360,-90,-1,48,3.8);
+addBraidedChannel(45,320,1,55,4.5);
+addBraidedChannel(-35,185,-1,73,2.8);
+
+// Tall, broken silt bluffs on the outside of the bends, with visible sediment bands.
+for(const side of [1]){
+ for(let z=-390;z<430;z+=34){
+  const x=riverX(z)+side*(57+Math.sin(z*.018)*7),base=-.55;
+  const height=8+Math.max(0,Math.sin(z*.031))*8+Math.random()*3;
+  const length=25+Math.random()*18;
+  const verts=[],colors=[],idx=[];
+  const bands=5;
+  for(let j=0;j<=bands;j++){
+   const y=base+height*j/bands;
+   const scallop=Math.sin(z*.11+j*1.7)*1.8;
+   verts.push(x+scallop,y,z-length*.5,x+scallop+1.2,y,z+length*.5);
+   const c=j%2?[.43,.39,.31]:[.57,.51,.41];colors.push(...c,...c);
+   if(j<bands){const a=j*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
+  }
+  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(verts,3));geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));geo.setIndex(idx);geo.computeVertexNormals();
+  const face=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:THREE.DoubleSide}));
+  face.castShadow=true;face.receiveShadow=true;scene.add(face);
+  const cap=new THREE.Mesh(new THREE.BoxGeometry(22,1.1,length+4),new THREE.MeshStandardMaterial({color:0x626b50,roughness:1}));
+  cap.position.set(x+5,base+height+.35,z);cap.rotation.y=Math.sin(z*.02)*.08;scene.add(cap);
+ }
+}
+
+// Distant forested foothills and a layered mountain skyline like the reference landscape.
+for(let i=0;i<34;i++){
+ const x=-620+i*38,z=-650-Math.random()*65,h=45+Math.random()*65,r=38+Math.random()*28;
+ const mountain=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),new THREE.MeshStandardMaterial({color:i%3===0?0x69756f:0x53665d,roughness:1}));
+ mountain.position.set(x,12-h*.18,z);mountain.rotation.z=(Math.random()-.5)*.16;scene.add(mountain);
+}
+for(let i=0;i<520;i++){
+ const z=-600+Math.random()*130,x=-650+Math.random()*1300;
+ const h=5+Math.random()*13;
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.3,h*.55,6),mats.trunk);
+ trunk.position.set(x,-.55+h*.27,z);scene.add(trunk);
+ const crown=new THREE.Mesh(new THREE.ConeGeometry(1.8+Math.random()*2.4,h,7),new THREE.MeshStandardMaterial({color:Math.random()>.5?0x304b3e:0x405744,roughness:1}));
+ crown.position.set(x,-.55+h*.72,z);crown.castShadow=true;scene.add(crown);
+}
+
+
 // Aluminum river jet boat with bench seats, console, windshield and jet unit.
 function makeJetBoat(){
  const g=new THREE.Group();
