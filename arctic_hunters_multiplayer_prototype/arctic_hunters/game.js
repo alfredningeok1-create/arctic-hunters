@@ -674,7 +674,8 @@ document.addEventListener("keyup",e=>keys[e.code]=false);
 function fire(){
  if(activeTool!=="RIFLE"||shotCooldown>0||isReloading)return;
  if(rifleAmmo<=0){toast("MAGAZINE EMPTY — PRESS R TO RELOAD");return;}
- startEngineAudio();if(engineAudio&&engineAudio.ctx.state==="suspended")engineAudio.ctx.resume();\n shotCooldown=1.3;rifleAmmo--;updateAmmoHud();playRifleShot();
+ startEngineAudio();if(engineAudio&&engineAudio.ctx.state==="suspended")engineAudio.ctx.resume();
+ shotCooldown=1.3;rifleAmmo--;updateAmmoHud();playRifleShot();
  const origin=camera.position.clone(),dir=new THREE.Vector3();camera.getWorldDirection(dir);raycaster.set(origin,dir);raycaster.far=180;
  const targets=[];animals.forEach(a=>{if(a.userData.alive)a.traverse(o=>{if(o.isMesh)targets.push(o);});});
  const hit=raycaster.intersectObjects(targets,false)[0];
