@@ -290,43 +290,13 @@ function makeJetBoat(){
   const bench=new THREE.Mesh(new THREE.BoxGeometry(2.65,.14,.48),deckMat);bench.position.set(0,.34,z);g.add(bench);
   const cushion=new THREE.Mesh(new THREE.BoxGeometry(2.4,.1,.39),seatMat);cushion.position.set(0,.46,z);g.add(cushion);
  }
- // Driver's helm: raised aluminum console, instrument panel and realistic steering wheel.
- const helmX=-0.72, helmZ=1.92;
- const console=new THREE.Mesh(new THREE.BoxGeometry(.88,.98,.72),insideMat);
- console.position.set(helmX,.78,helmZ);console.castShadow=true;g.add(console);
- const consoleFace=new THREE.Mesh(new THREE.BoxGeometry(.72,.40,.075),motorMat);
- consoleFace.position.set(helmX,1.22,1.58);consoleFace.rotation.x=-.12;g.add(consoleFace);
- // Instrument cluster with several round analog gauges.
- for(let i=0;i<3;i++){
-  const gx=helmX-.25+i*.25;
-  const gauge=new THREE.Mesh(new THREE.CylinderGeometry(.078,.078,.035,24),rubber);
-  gauge.rotation.x=Math.PI/2;gauge.position.set(gx,1.34,1.525);g.add(gauge);
-  const dial=new THREE.Mesh(new THREE.CircleGeometry(.061,24),new THREE.MeshStandardMaterial({color:0xd8d8ca,roughness:.5}));
-  dial.position.set(gx,1.34,1.503);g.add(dial);
-  const needle=new THREE.Mesh(new THREE.BoxGeometry(.009,.045,.008),new THREE.MeshStandardMaterial({color:0xb43e2d}));
-  needle.position.set(gx,1.35,1.493);needle.rotation.z=(i-1)*.38;g.add(needle);
- }
- // Tilted steering column and black three-spoke wheel with a padded center hub.
- const column=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.48,12),motorAccent);
- column.position.set(helmX,1.22,1.34);column.rotation.x=Math.PI/2-.48;g.add(column);
- const wheel=new THREE.Group();wheel.position.set(helmX,1.38,1.18);wheel.rotation.set(.42,0,0);g.add(wheel);
- const rim=new THREE.Mesh(new THREE.TorusGeometry(.29,.032,10,36),rubber);wheel.add(rim);
- const wheelHub=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.075,20),motorAccent);
- wheelHub.rotation.x=Math.PI/2;wheel.add(wheelHub);
- for(let i=0;i<3;i++){
-  const spoke=new THREE.Mesh(new THREE.BoxGeometry(.035,.255,.045),motorAccent);
-  spoke.position.y=.125;spoke.rotation.z=i*Math.PI*2/3;wheel.add(spoke);
- }
- const hubCap=new THREE.Mesh(new THREE.CylinderGeometry(.047,.047,.082,20),rubber);
- hubCap.rotation.x=Math.PI/2;hubCap.position.z=.018;wheel.add(hubCap);
- // Open helm with no windshield for an unobstructed river view.
- // Driver's padded swivel seat directly behind the wheel.
- const seatPedestal=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.38,12),motorAccent);
- seatPedestal.position.set(helmX,.59,2.48);g.add(seatPedestal);
- const driverSeat=new THREE.Mesh(new THREE.BoxGeometry(.82,.18,.72),seatMat);
- driverSeat.position.set(helmX,.82,2.55);g.add(driverSeat);
- const seatBack=new THREE.Mesh(new THREE.BoxGeometry(.82,.62,.14),seatMat);
- seatBack.position.set(helmX,1.12,2.88);seatBack.rotation.x=-.12;g.add(seatBack);
+ // Open stern tiller station: console and steering wheel removed.
+ const tillerSeat=new THREE.Mesh(new THREE.BoxGeometry(.9,.16,.62),seatMat);
+ tillerSeat.position.set(0,.62,2.72);g.add(tillerSeat);
+ const tillerSeatBack=new THREE.Mesh(new THREE.BoxGeometry(.9,.48,.13),seatMat);
+ tillerSeatBack.position.set(0,.91,3.02);g.add(tillerSeatBack);
+ const seatBase=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,.42,12),motorAccent);
+ seatBase.position.set(0,.39,2.72);g.add(seatBase);
  // Yamaha-style outboard in dark graphite and silver to match the bronze hull colors.
  const mount=new THREE.Mesh(new THREE.BoxGeometry(.78,.28,.24),rubber);mount.position.set(0,.5,4.26);g.add(mount);
  const engine=new THREE.Group();engine.position.set(0,.68,4.34);g.add(engine);
@@ -341,6 +311,15 @@ function makeJetBoat(){
   const blade=new THREE.Mesh(new THREE.BoxGeometry(.055,.42,.09),motorAccent);
   blade.position.set(0,-.81,.23);blade.rotation.z=i*Math.PI*2/3;engine.add(blade);
  }
+ // Pivoting tiller arm and twist-grip throttle attached to the jet outboard.
+ const tillerPivot=new THREE.Group();tillerPivot.position.set(0,.82,-.08);engine.add(tillerPivot);
+ const tillerRod=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.95,12),motorAccent);
+ tillerRod.rotation.x=-Math.PI/2;tillerRod.position.set(0,.28,-.48);tillerPivot.add(tillerRod);
+ const tillerGrip=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.42,16),rubber);
+ tillerGrip.rotation.z=Math.PI/2;tillerGrip.position.set(0,.76,-.88);tillerPivot.add(tillerGrip);
+ const throttlePod=new THREE.Mesh(new THREE.BoxGeometry(.22,.16,.28),motorMat);
+ throttlePod.position.set(.12,.68,-.83);tillerPivot.add(throttlePod);
+ engine.userData.tillerPivot=tillerPivot;
  // Increase overall footprint while preserving the established hull shape and details.
  g.scale.set(1.2,1,1.24);
  return g;
@@ -494,6 +473,8 @@ function animate(){
   const throttle=(keys.KeyW?1:0)-(keys.KeyS?1:0),steer=(keys.KeyA?1:0)-(keys.KeyD?1:0);
   boatSpeed=THREE.MathUtils.clamp(boatSpeed+throttle*dt*4.2,-3.5,12);boatSpeed*=Math.pow(.985,dt*60);
   heading+=steer*dt*(.8+Math.abs(boatSpeed)*.075);
+  const outboard=boat.children.find(o=>o.userData?.tillerPivot);
+  if(outboard){outboard.rotation.y=steer*.28;outboard.userData.tillerPivot.rotation.y=steer*.62;}
   boat.rotation.y=heading;
   const nextX=boat.position.x+Math.sin(heading)*boatSpeed*dt;
   const nextZ=boat.position.z-Math.cos(heading)*boatSpeed*dt;
@@ -507,7 +488,7 @@ function animate(){
   }else{boat.position.x=nextX;boat.position.z=nextZ;}
   boat.position.y=-.045+Math.sin(time*1.7)*.025;
   // First-person view is seated at the helm, on the same side as the console and wheel.
-  const helmOffset=new THREE.Vector3(-.72,1.62,2.72).applyAxisAngle(new THREE.Vector3(0,1,0),heading);
+  const helmOffset=new THREE.Vector3(0,1.58,2.45).applyAxisAngle(new THREE.Vector3(0,1,0),heading);
   const target=new THREE.Vector3(boat.position.x+helmOffset.x,boat.position.y+helmOffset.y,boat.position.z+helmOffset.z);
   camera.position.lerp(target,1-Math.exp(-dt*8));
   camera.rotation.order="YXZ";camera.rotation.y=heading+mouseYaw;camera.rotation.x=mousePitch;
